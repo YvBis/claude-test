@@ -10,9 +10,13 @@ services:
             - '../src/Application/'
             - '../src/Infrastructure/'
 
-    # Domain layer - explicit binding for repositories, entities, value objects
+    # Domain layer - explicit binding for repositories, value objects, exceptions
+    # Entities are excluded: with autowire disabled they could never be resolved
+    # from the container, so registering them only advertised a service that throws.
     App\Domain\:
         resource: '../src/Domain/'
+        exclude:
+            - '../src/Domain/*/Entity/'
         autowire: false
         autoconfigure: false
 

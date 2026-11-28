@@ -12,6 +12,9 @@ doctrine:
             theme_enum: 'App\Infrastructure\Doctrine\Type\ThemeEnumType'
             field_type_enum: 'App\Infrastructure\Doctrine\Type\FieldTypeEnumType'
     orm:
+        # Must stay true: ProxyCacheWarmer is non-optional and pre-generates
+        # proxies whenever this is false, in every environment that warms up —
+        # and it throws on final entities (none of ours is proxiable).
         auto_generate_proxy_classes: true
         naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
         auto_mapping: true
