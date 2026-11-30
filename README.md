@@ -23,7 +23,7 @@ TaskFlow — это REST API для управления личными колл
 - Doctrine ORM
 - Redis (очереди и кэш)
 - Meilisearch (поиск)
-- MySQL/PostgreSQL
+- MySQL 8.0
 - Docker Compose
 - PHPUnit, PHPStan, PHP_CS_Fixer, Rector, Infection
 

@@ -28,7 +28,7 @@ final readonly class ItemSlotDTO
 
     #[Assert\Length(
         max: Item::MAX_TEXT_SLOT_LENGTH,
-        maxMessage: 'Slot value cannot exceed {{ limit }} characters',
+        maxMessage: 'Slot value cannot exceed {{ limit }}',
     )]
     public string|int|float|bool|null $value;
 
