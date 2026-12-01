@@ -391,7 +391,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       # Pinned like every other tool in this repo (symfony-lsp, meilisearch):
       # `.bru` parsing and CLI flags are version-sensitive, and this is a blocking
