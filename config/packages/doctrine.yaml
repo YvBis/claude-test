@@ -2,7 +2,10 @@ doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
         driver: 'pdo_mysql'
-        server_version: '8.0'
+        # Three-part on purpose: DBAL selects MySQL84Platform only for
+        # version_compare(..., '8.4.0', '>=') and does not normalise the string,
+        # so '8.4' would silently keep the 8.0 platform.
+        server_version: '8.4.0'
         charset: utf8mb4
         default_table_options:
             charset: utf8mb4
