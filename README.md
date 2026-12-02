@@ -169,7 +169,7 @@ docker compose exec app composer coverage:check
 ```bash
 docker compose up -d
 docker compose exec app php bin/console doctrine:migrations:migrate
-npm install -g @usebruno/cli@4.2.1     # Node 20+
+npm install -g @usebruno/cli@4.2.1     # Node 24+
 cd tests/E2E && bru run --env local --exclude-tags=smoke
 ```
 
