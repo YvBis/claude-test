@@ -7,6 +7,8 @@ namespace App\Tests\Application\User\Service;
 use App\Application\User\DTO\LoginResult;
 use App\Application\User\DTO\LoginUserDTO;
 use App\Application\User\Service\AuthenticationService;
+use App\Application\User\Service\IssuedToken;
+use App\Application\User\Service\TokenIssuerInterface;
 use App\Domain\User\Entity\User;
 use App\Domain\User\Exception\InvalidCredentialsException;
 use App\Domain\User\Exception\UserDeactivatedException;
@@ -15,7 +17,6 @@ use App\Domain\User\ValueObject\Email;
 use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
 use App\Domain\User\ValueObject\UserId;
-use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
@@ -23,14 +24,14 @@ use PHPUnit\Framework\TestCase;
 final class AuthenticationServiceTest extends TestCase
 {
     private UserRepositoryInterface $userRepository;
-    private JWTTokenManagerInterface $jwtManager;
+    private TokenIssuerInterface $tokenIssuer;
     private AuthenticationService $service;
 
     protected function setUp(): void
     {
         $this->userRepository = $this->createMock(UserRepositoryInterface::class);
-        $this->jwtManager = $this->createMock(JWTTokenManagerInterface::class);
-        $this->service = new AuthenticationService($this->userRepository, $this->jwtManager);
+        $this->tokenIssuer = $this->createMock(TokenIssuerInterface::class);
+        $this->service = new AuthenticationService($this->userRepository, $this->tokenIssuer);
     }
 
     public function testAuthenticateReturnsLoginResult(): void
@@ -47,17 +48,18 @@ final class AuthenticationServiceTest extends TestCase
             }))
             ->willReturn($user);
 
-        $this->jwtManager
+        $this->tokenIssuer
             ->expects($this->once())
-            ->method('create')
+            ->method('issue')
             ->with($user)
-            ->willReturn('mocked.jwt.token');
+            ->willReturn(new IssuedToken('mocked.jwt.token', 7200));
 
         $result = $this->service->authenticate($dto);
 
         $this->assertInstanceOf(LoginResult::class, $result);
+        $this->assertSame('mocked.jwt.token', $result->accessToken);
         $this->assertSame('Bearer', $result->tokenType);
-        $this->assertSame(3600, $result->expiresIn);
+        $this->assertSame(7200, $result->expiresIn);
         $this->assertSame($user, $result->user);
     }
 
@@ -125,9 +127,9 @@ final class AuthenticationServiceTest extends TestCase
             }))
             ->willReturn($user);
 
-        $this->jwtManager
-            ->method('create')
-            ->willReturn('mocked.jwt.token');
+        $this->tokenIssuer
+            ->method('issue')
+            ->willReturn(new IssuedToken('mocked.jwt.token', 7200));
 
         $this->service->authenticate($dto);
     }
