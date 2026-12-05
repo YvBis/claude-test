@@ -11,6 +11,7 @@ use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
@@ -25,8 +26,10 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *
  * Guard order matters: an already-set response (security, Lexik) wins;
  * `AccessDeniedHttpException` becomes the generic 403 envelope (the message
- * is never leaked); any other `HttpExceptionInterface` keeps the framework
- * rendering; only a non-HTTP throwable becomes the bare 500 envelope.
+ * is never leaked); `UnauthorizedHttpException` becomes the bare 401 envelope
+ * used by the controller identity guard; a throttled request becomes the 429
+ * envelope; any other `HttpExceptionInterface` keeps the framework rendering;
+ * only a non-HTTP throwable becomes the bare 500 envelope.
  */
 final class ApiExceptionSubscriber implements EventSubscriberInterface
 {
@@ -75,6 +78,17 @@ final class ApiExceptionSubscriber implements EventSubscriberInterface
             }
 
             $event->setResponse($response);
+
+            return;
+        }
+
+        // Must precede the generic HttpExceptionInterface no-op: the framework
+        // would otherwise render the exception in its own 401 body shape.
+        if ($throwable instanceof UnauthorizedHttpException) {
+            $event->setResponse(new JsonResponse(
+                ['error' => 'Unauthorized'],
+                Response::HTTP_UNAUTHORIZED,
+            ));
 
             return;
         }

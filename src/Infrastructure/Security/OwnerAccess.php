@@ -35,4 +35,16 @@ final class OwnerAccess
         return $actor->getRole()->isAdmin()
             || $actor->getId()->toBytes() === $ownerId->toBytes();
     }
+
+    /**
+     * The caller's own ownership id.
+     *
+     * Kept here rather than as `User::ownerId()`: the domain entity must not
+     * carry the ownership vocabulary (fwd-5 removed exactly that inversion),
+     * and unlike the resources it has no mapped owner column to justify it.
+     */
+    public static function ownerIdOf(User $user): OwnerId
+    {
+        return OwnerId::fromBytes($user->getId()->toBytes());
+    }
 }

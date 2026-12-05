@@ -5636,6 +5636,7 @@ chars`, восстанавливает кодировку в `finally`. Крас
 **Review-trigger.** Перед первым прод-деплоем — posture по репликации/GTID/бэкапам на 8.4. Пересмотр линии — в конце LTS (апрель 2032) или при переходе на 9.x. Отдельной строки `fwd-*` под «перепроверить при бампе DBAL» не заводим: это триггер, а не работа, и он уже произносится сообщением гарда (`testDbalPinsThePlatform`), которое прочтёт тот, кто тронет пин первым.
 
 **Rollback.** Один сквош-коммит → revert; `down`, удалить `mysql_data`, `up -d` на 8.0, `app:seed:demo`, `ci:all`. Миграции не менялись, схемного отката нет.
+
 ## 2026-12-04 — 10.11: Lexik JWT за портом, TTL в одном месте
 
 **Санкция порядка.** 10.11 — текущая голова очереди по зафиксированному порядку `10.10 → 10.15 → 10.11 → 10.12 → 10.1` (Roadmap:284). Отдельной санкции не требовалось.
@@ -5653,3 +5654,23 @@ chars`, восстанавливает кодировку в `finally`. Крас
 **Прогон.** `composer ci:all`: **1300 тестов / 7953 ассерта**, exit 0. По пути два несвежих красных, оба — артефакты правок во время прогона, а не регрессии: (1) `ci:all`, стартовавший до фикса instanceof-фильтра гарда, упал на нём; (2) следующий — на Yoda-стиле в новом файле гарда (`php-cs-fixer` применён). Финальный прогон — на дереве, которое после него не трогалось, кроме Roadmap/AssumptionLog/PRD.
 
 **Rollback.** Один сквош-коммит → revert. Состояния вне git нет.
+
+## 2026-12-04 — 10.12: identity guard за хелпером, owner-id в одном месте
+
+**Замер до правки.** 18 вхождений формы `!$user instanceof User` в контроллерах (Tag 1, Like 4, Item 4, Comment 5, Collection 4). Из них 17 отвечали голым `unauthorized()` и подлежали замене; одно — гостевая ветка публичного `GET /api/collections` — отвечало **400** (не 401) и живёт по контракту fwd-7.
+
+**Что сделано.** `getUserOrThrow(): User` в `AbstractApiController` бросает `UnauthorizedHttpException('Bearer')`; 17 сайтов переписаны. В `ApiExceptionSubscriber` добавлена ветка 401 **перед** общим `HttpExceptionInterface`-no-op: иначе фреймворк отрендерил бы свой 401-конверт. Тело — `{'error': 'Unauthorized'}` без `message`, байт-в-байт как прежние инлайн-ответы. Challenge-заголовок не переносится: subscriber строит свежий `JsonResponse`, `setResponse()` останавливает propagation; тест это пинит.
+
+**Два отклонения от буквы плана, оба записаны.** (1) `CollectionController:238` сохранён в форме `!$user instanceof User`, а не переписан на `null === $user`: для этой ветки `!instanceof` защитнее — чужой security-субъект получит 400, а не `TypeError` из `ownerIdOf`. Гард поэтому банит не форму вообще, а именно «`!$user instanceof User` → `return $this->unauthorized()`»; в docblock гарда записана его слепая зона (инлайн-401 в другой форме пройдёт). (2) `User::ownerId()` отклонён в пользу `OwnerAccess::ownerIdOf(User)`: `ARCHITECTURE` дважды фиксирует `OwnerId` в `Domain\User` как инверсию, снятую fwd-5, и у `User` нет мапленной owner-колонки, которая оправдывала бы исключение (в отличие от Like/Comment/Collection).
+
+**Rector.** После замены пять присваиваний `$user = $this->getUserOrThrow()` стали неиспользуемыми (`TagController`, `CommentController:207,250,285`, `LikeController:193`) — `RemoveUnusedVariableAssignRector` убрал их, вызов остался ради guard-эффекта.
+
+**Тесты.** `ControllerIdentityGuardTest` — user / anonymous / чужой `UserInterface` (последний важен: сверка `instanceof User`, а не «не null»); `ApiExceptionSubscriberTest` — тело 401, отсутствие `WWW-Authenticate`; `ControllerAuthGuardTest` — скан формы с red-proof (возврат ветки в Tag → красный → revert → зелёный); `OwnerAccessTest::testOwnerIdOfProjectsTheCallersIdentity` — round-trip id.
+
+**Почему 401 не тестируется по HTTP.** На защищённых маршрутах файрвол отвечает до контроллера, поэтому HTTP-тест прошёл бы и с удалённым хелпером (false-green). Живое поведение стережёт нетронутый `GuestReadTest` — особенно 400-кейс публичного листинга.
+
+**CHANGELOG-долг.** Ничего не добавляю: запись этапа — при его закрытии (паттерн этапов 8–9).
+
+**Прогон.** `composer ci:all` — 1306 тестов / 7963 ассерта, exit 0 (финальный прогон — после docblock-правок и юнита `ownerIdOf`). `openapi:fresh` без диффа (OA не менялся).
+
+**Rollback.** Один сквош-коммит → revert. Состояния вне git нет: миграций, конфигурации, схемы не касались.
