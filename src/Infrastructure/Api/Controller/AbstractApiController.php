@@ -16,6 +16,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController as BaseAbstract
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Serializer\Exception\MissingConstructorArgumentsException;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -241,6 +242,29 @@ abstract class AbstractApiController extends BaseAbstractController
         if (!$this->canManage($user, $ownerId)) {
             throw new AccessDeniedException('Forbidden');
         }
+    }
+
+    /**
+     * The authenticated caller, or an exception answered as the single 401
+     * envelope. Throwing instead of returning keeps every guarded action free
+     * of the repeated narrow-and-return preamble.
+     *
+     * The challenge argument is required by the exception constructor but never
+     * reaches the wire: the subscriber answers with a fresh body, so this 401
+     * stays byte-identical to the inline ones it replaced. Any other thrower of
+     * this exception on `/api` would have its message flattened the same way.
+     *
+     * @throws UnauthorizedHttpException
+     */
+    protected function getUserOrThrow(): User
+    {
+        $user = $this->getUser();
+
+        if (!$user instanceof User) {
+            throw new UnauthorizedHttpException('Bearer');
+        }
+
+        return $user;
     }
 
     /**

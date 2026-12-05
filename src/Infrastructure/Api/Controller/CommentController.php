@@ -10,9 +10,8 @@ use App\Application\Exception\ValidationException;
 use App\Application\Item\Service\ItemService;
 use App\Domain\Comment\Entity\Comment;
 use App\Domain\Comment\ValueObject\CommentContent;
-use App\Domain\Common\ValueObject\OwnerId;
 use App\Domain\Item\Entity\Item;
-use App\Domain\User\Entity\User;
+use App\Infrastructure\Security\OwnerAccess;
 use App\Infrastructure\Security\Voter\SocialContentVoter;
 use OpenApi\Attributes as OA;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -68,11 +67,7 @@ final class CommentController extends AbstractApiController
     )]
     public function create(string $itemId, Request $request, ItemService $itemService, CommentService $commentService): JsonResponse
     {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $user = $this->getUserOrThrow();
 
         $item = $this->findItemOrNull($itemId, $itemService);
 
@@ -158,11 +153,7 @@ final class CommentController extends AbstractApiController
     )]
     public function listOwn(Request $request, CommentService $commentService): JsonResponse
     {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $user = $this->getUserOrThrow();
 
         try {
             [$limit, $offset] = $this->parsePagination($request);
@@ -171,7 +162,7 @@ final class CommentController extends AbstractApiController
         }
 
         $comments = $commentService->listByOwner(
-            OwnerId::fromBytes($user->getId()->toBytes()),
+            OwnerAccess::ownerIdOf($user),
             $limit,
             $offset,
         );
@@ -213,11 +204,7 @@ final class CommentController extends AbstractApiController
     )]
     public function update(string $id, Request $request, CommentService $commentService): JsonResponse
     {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $this->getUserOrThrow();
 
         $comment = $this->findCommentOrNull($id, $commentService);
 
@@ -260,11 +247,7 @@ final class CommentController extends AbstractApiController
     )]
     public function delete(string $id, CommentService $commentService): JsonResponse
     {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $this->getUserOrThrow();
 
         $comment = $this->findCommentOrNull($id, $commentService);
 
@@ -299,11 +282,7 @@ final class CommentController extends AbstractApiController
     )]
     public function deleteInItem(string $itemId, string $id, CommentService $commentService): JsonResponse
     {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $this->getUserOrThrow();
 
         $comment = $this->findCommentOrNull($id, $commentService);
 

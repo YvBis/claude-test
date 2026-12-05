@@ -6,10 +6,9 @@ namespace App\Infrastructure\Api\Controller;
 
 use App\Application\Item\Service\ItemService;
 use App\Application\Like\Service\LikeService;
-use App\Domain\Common\ValueObject\OwnerId;
 use App\Domain\Item\Entity\Item;
 use App\Domain\Like\Entity\Like;
-use App\Domain\User\Entity\User;
+use App\Infrastructure\Security\OwnerAccess;
 use App\Infrastructure\Security\Voter\SocialContentVoter;
 use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -47,11 +46,7 @@ final class LikeController extends AbstractApiController
     )]
     public function create(string $itemId, ItemService $itemService, LikeService $likeService): JsonResponse
     {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $user = $this->getUserOrThrow();
 
         $item = $this->findItemOrNull($itemId, $itemService);
 
@@ -82,11 +77,7 @@ final class LikeController extends AbstractApiController
     )]
     public function deleteOwn(string $itemId, ItemService $itemService, LikeService $likeService): JsonResponse
     {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $user = $this->getUserOrThrow();
 
         $item = $this->findItemOrNull($itemId, $itemService);
 
@@ -163,11 +154,7 @@ final class LikeController extends AbstractApiController
     )]
     public function listOwn(Request $request, LikeService $likeService): JsonResponse
     {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $user = $this->getUserOrThrow();
 
         try {
             [$limit, $offset] = $this->parsePagination($request);
@@ -176,7 +163,7 @@ final class LikeController extends AbstractApiController
         }
 
         $likes = $likeService->listByOwner(
-            OwnerId::fromBytes($user->getId()->toBytes()),
+            OwnerAccess::ownerIdOf($user),
             $limit,
             $offset,
         );
@@ -203,11 +190,7 @@ final class LikeController extends AbstractApiController
     )]
     public function delete(string $id, LikeService $likeService): JsonResponse
     {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $this->getUserOrThrow();
 
         $like = $this->findLikeOrNull($id, $likeService);
 

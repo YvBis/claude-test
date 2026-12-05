@@ -18,6 +18,7 @@ use App\Domain\Common\ValueObject\OwnerId;
 use App\Domain\Item\Entity\Item;
 use App\Domain\Item\Exception\ItemNotFoundException;
 use App\Domain\User\Entity\User;
+use App\Infrastructure\Security\OwnerAccess;
 use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -101,11 +102,7 @@ final class ItemController extends AbstractApiController
     )]
     public function listOwn(Request $request, ItemService $itemService): JsonResponse
     {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $user = $this->getUserOrThrow();
 
         try {
             // Structural parameters first, so ?name[]=x&limit=abc reports the
@@ -223,11 +220,7 @@ final class ItemController extends AbstractApiController
         SerializerInterface $serializer,
         ValidatorInterface $validator,
     ): JsonResponse {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $user = $this->getUserOrThrow();
 
         try {
             $dto = $this->deserializeAndValidate($request->getContent(), CreateItemDTO::class, $serializer, $validator);
@@ -291,11 +284,7 @@ final class ItemController extends AbstractApiController
         SerializerInterface $serializer,
         ValidatorInterface $validator,
     ): JsonResponse {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $user = $this->getUserOrThrow();
 
         try {
             $dto = $this->deserializeAndValidate($request->getContent(), UpdateItemDTO::class, $serializer, $validator);
@@ -345,11 +334,7 @@ final class ItemController extends AbstractApiController
     )]
     public function delete(string $id, ItemService $itemService): JsonResponse
     {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $user = $this->getUserOrThrow();
 
         try {
             $item = $itemService->getById($id);
@@ -375,7 +360,7 @@ final class ItemController extends AbstractApiController
         $owner = $request->query->all()['owner'] ?? null;
 
         if (null === $owner) {
-            return OwnerId::fromBytes($user->getId()->toBytes());
+            return OwnerAccess::ownerIdOf($user);
         }
 
         if (!\is_string($owner)) {

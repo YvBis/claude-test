@@ -13,6 +13,7 @@ use App\Domain\Collection\Exception\CollectionNotFoundException;
 use App\Domain\Collection\ValueObject\CollectionName;
 use App\Domain\Common\ValueObject\OwnerId;
 use App\Domain\User\Entity\User;
+use App\Infrastructure\Security\OwnerAccess;
 use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -75,11 +76,7 @@ final class CollectionController extends AbstractApiController
         SerializerInterface $serializer,
         ValidatorInterface $validator
     ): JsonResponse {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $user = $this->getUserOrThrow();
 
         try {
             $dto = $this->deserializeAndValidate($request->getContent(), CreateCollectionDTO::class, $serializer, $validator);
@@ -89,7 +86,7 @@ final class CollectionController extends AbstractApiController
             return $this->badRequest('Malformed request body');
         }
 
-        $ownerId = OwnerId::fromBytes($user->getId()->toBytes());
+        $ownerId = OwnerAccess::ownerIdOf($user);
 
         try {
             $collection = $collectionService->create($dto, $ownerId);
@@ -242,7 +239,7 @@ final class CollectionController extends AbstractApiController
                 return $this->badRequest('Invalid query parameters', ['The owner parameter is required for guest access']);
             }
 
-            $ownerId = OwnerId::fromBytes($user->getId()->toBytes());
+            $ownerId = OwnerAccess::ownerIdOf($user);
             $collections = $collectionService->listByOwnerId($ownerId, $limit, $offset);
         }
 
@@ -306,11 +303,7 @@ final class CollectionController extends AbstractApiController
     )]
     public function update(string $id, Request $request, CollectionService $collectionService, SerializerInterface $serializer, ValidatorInterface $validator): JsonResponse
     {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $user = $this->getUserOrThrow();
 
         try {
             $dto = $this->deserialize($request->getContent(), UpdateCollectionDTO::class, $serializer);
@@ -374,11 +367,7 @@ final class CollectionController extends AbstractApiController
     )]
     public function delete(string $id, CollectionService $collectionService): JsonResponse
     {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $user = $this->getUserOrThrow();
 
         try {
             $collection = $collectionService->getById($id);

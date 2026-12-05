@@ -13,6 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
 
@@ -55,6 +56,19 @@ final class ApiExceptionSubscriberTest extends TestCase
             ['error' => 'Forbidden', 'message' => 'Forbidden'],
             \json_decode((string) $response->getContent(), true),
         );
+    }
+
+    public function testUnauthorizedBecomesBareUnauthorizedEnvelope(): void
+    {
+        $event = $this->apiEvent(new UnauthorizedHttpException('Bearer'));
+
+        $this->subscriber->onKernelException($event);
+
+        $response = $event->getResponse();
+        $this->assertInstanceOf(JsonResponse::class, $response);
+        $this->assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+        $this->assertSame(['error' => 'Unauthorized'], \json_decode((string) $response->getContent(), true));
+        $this->assertFalse($response->headers->has('WWW-Authenticate'), 'The controller identity guard answers the same body as the inline 401 it replaced.');
     }
 
     public function testUnexpectedThrowableBecomesBareInternalServerErrorEnvelope(): void
