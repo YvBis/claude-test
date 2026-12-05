@@ -39,6 +39,17 @@ services:
         autowire: true
         autoconfigure: true
 
+    # Task 10.11: auth port. Mirrors the 6.4 indexer wiring — the alias and
+    # the scalar argument must stay after the Security prototype block above:
+    # the prototype would otherwise override the explicit definition, and the
+    # missing int argument fails at container compile.
+    App\Application\User\Service\TokenIssuerInterface:
+        alias: App\Infrastructure\Security\LexikTokenIssuer
+
+    App\Infrastructure\Security\LexikTokenIssuer:
+        arguments:
+            $tokenTtl: '%lexik_jwt_authentication.token_ttl%'
+
     # Controller namespace
     App\Controller\:
         resource: '../src/Controller/'

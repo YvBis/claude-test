@@ -10,13 +10,12 @@ use App\Domain\User\Exception\InvalidCredentialsException;
 use App\Domain\User\Exception\UserDeactivatedException;
 use App\Domain\User\Repository\UserRepositoryInterface;
 use App\Domain\User\ValueObject\Email;
-use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 
 final readonly class AuthenticationService
 {
     public function __construct(
         private UserRepositoryInterface $userRepository,
-        private JWTTokenManagerInterface $jwtManager,
+        private TokenIssuerInterface $tokenIssuer,
     ) {
     }
 
@@ -38,12 +37,12 @@ final readonly class AuthenticationService
             throw InvalidCredentialsException::forEmail($dto->email);
         }
 
-        $token = $this->jwtManager->create($user);
+        $token = $this->tokenIssuer->issue($user);
 
         return new LoginResult(
-            accessToken: $token,
+            accessToken: $token->token,
             tokenType: 'Bearer',
-            expiresIn: 3600,
+            expiresIn: $token->expiresIn,
             user: $user,
         );
     }
