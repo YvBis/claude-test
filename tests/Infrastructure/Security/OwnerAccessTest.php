@@ -66,11 +66,22 @@ final class OwnerAccessTest extends TestCase
     public function testDeactivationIsIgnored(): void
     {
         // Deactivation is enforced when the bearer token is read (fwd-31), not by
-        // the ownership predicate — a deactivated admin is still an admin.
+        // the ownership predicate - a deactivated admin is still an admin.
         $actor = $this->user(true);
         $actor->deactivate();
 
         $this->assertTrue(OwnerAccess::isOwnerOrAdmin($actor, OwnerId::generate()));
+    }
+
+    public function testOwnerIdOfProjectsTheCallersIdentity(): void
+    {
+        $actor = $this->user(false);
+
+        $ownerId = OwnerAccess::ownerIdOf($actor);
+
+        // 10.12: the single conversion point that replaced five controller copies.
+        $this->assertSame($actor->getId()->toBytes(), $ownerId->toBytes());
+        $this->assertTrue(OwnerAccess::isOwnerOrAdmin($actor, $ownerId));
     }
 
     private function user(bool $isAdmin): User

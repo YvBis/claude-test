@@ -7,7 +7,6 @@ namespace App\Infrastructure\Api\Controller;
 use App\Application\Tag\DTO\TagDTO;
 use App\Application\Tag\Service\TagService;
 use App\Domain\Tag\Entity\Tag;
-use App\Domain\User\Entity\User;
 use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,11 +39,7 @@ final class TagController extends AbstractApiController
     )]
     public function list(Request $request, TagService $tagService): JsonResponse
     {
-        $user = $this->getUser();
-
-        if (!$user instanceof User) {
-            return $this->unauthorized();
-        }
+        $this->getUserOrThrow();
 
         try {
             // Structural parameters first, so ?search[]=x&limit=abc reports the
