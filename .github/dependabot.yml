@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: "composer"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # 0 disables version-update PRs; security updates run under their own fixed limit.
+    open-pull-requests-limit: 0
+    # Project policy: security bumps touch composer.lock only, never the manifest.
+    versioning-strategy: "lockfile-only"
+    commit-message:
+      prefix: "chore"
+    groups:
+      security-fixes:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
