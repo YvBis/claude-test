@@ -1,8 +1,9 @@
 # Changelog
 
-## Этап 10 — аудит-исправления (закрыт 2026-12-08; 23/23, итого 83/83)
+## Этап 10 — аудит-исправления (закрыт 2026-12-08, переоткрыт санкцией 2026-12-10 под Dependabot; 24/24, итого 84/84)
 
 ### Исправления
+- **Dependabot security-only** (10.24, поднят из fwd-37): `.github/dependabot.yml` — только composer, `lockfile-only`, одна сгруппированная PR на волну advisories вместо ручных lock-бюмпов (10.17/10.20/10.21); ключи ревью зеркалятся в Dependabot-секреты (ADR/0004). Доказательство первой волной — открытый триггер.
 - **Мультибайтные длины** (review-17, review-19): `mb_strlen` с явной `UTF-8` вынесен в `TextEncoding::UTF8`; `CollectionName`/`Item`/`User` больше не считают байты вместо символов — 60 кириллических символов перестали давать 500.
 - **Строгая валидация email** (10.2): `StrictEmail` делегирует доменному `Email::fromString`, `Assert\Email` в `Application` запрещён гардом; `a.@example.com` и `.a@example.com` дают 422 вместо 500.
 - **Гонки уникальности** (10.3a, 10.3b): лайк — атомарный `likeOrGet` (`INSERT … ON DUPLICATE KEY UPDATE`); `DoctrineUnitOfWork` переводит нарушение уникальности в `ConflictException` → регистрация отвечает 409, а не 500.
