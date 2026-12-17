@@ -6,9 +6,9 @@ namespace App\Tests\Infrastructure\Api\Controller;
 
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
 use App\Domain\User\ValueObject\UserId;
+use App\Tests\Support\TestPasswordHasher;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -181,7 +181,7 @@ class LoginControllerTest extends WebTestCase
             id: UserId::generate()->toBytes(),
             name: $name,
             email: Email::fromString($email),
-            passwordHash: PasswordHash::createFromPlain($password),
+            passwordHash: TestPasswordHasher::fixtureHash($password),
             role: Role::user(),
             isActive: true
         );

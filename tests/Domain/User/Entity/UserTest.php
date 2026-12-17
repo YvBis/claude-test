@@ -8,6 +8,7 @@ use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
 use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
+use App\Tests\Support\TestPasswordHasher;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\MockClock;
@@ -32,7 +33,7 @@ final class UserTest extends TestCase
         $user = User::register(
             'John Doe',
             Email::fromString('user@example.com'),
-            PasswordHash::createFromPlain('password123')
+            TestPasswordHasher::fixtureHash('password123')
         );
 
         $this->assertInstanceOf(User::class, $user);
@@ -55,7 +56,7 @@ final class UserTest extends TestCase
         $user = User::register(
             'Admin User',
             Email::fromString('admin@example.com'),
-            PasswordHash::createFromPlain('password123'),
+            TestPasswordHasher::fixtureHash('password123'),
             Role::admin()
         );
 
@@ -145,7 +146,7 @@ final class UserTest extends TestCase
     {
         $user = $this->createUser();
         $originalUpdatedAt = $user->getUpdatedAt();
-        $newHash = PasswordHash::createFromPlain('newpassword123');
+        $newHash = TestPasswordHasher::fixtureHash('newpassword123');
 
         $this->clock->modify('+1 microsecond');
         $user->changePassword($newHash);
@@ -171,7 +172,7 @@ final class UserTest extends TestCase
         $user = User::register(
             'Admin',
             Email::fromString('admin@example.com'),
-            PasswordHash::createFromPlain('password123'),
+            TestPasswordHasher::fixtureHash('password123'),
             Role::admin(),
         );
 
@@ -186,7 +187,7 @@ final class UserTest extends TestCase
         $user = User::register(
             'Admin',
             Email::fromString('admin@example.com'),
-            PasswordHash::createFromPlain('password123'),
+            TestPasswordHasher::fixtureHash('password123'),
             Role::admin(),
         );
         $this->assertTrue($user->getRole()->isAdmin());
@@ -233,22 +234,6 @@ final class UserTest extends TestCase
         $this->assertGreaterThan($user->getCreatedAt(), $user->getUpdatedAt());
     }
 
-    public function testVerifyPasswordReturnsTrueForCorrectPassword(): void
-    {
-        $plainPassword = 'mySecurePassword123';
-        $passwordHash = PasswordHash::createFromPlain($plainPassword);
-        $user = User::register('User', Email::fromString('user@example.com'), $passwordHash);
-
-        $this->assertTrue($user->verifyPassword($plainPassword));
-    }
-
-    public function testVerifyPasswordReturnsFalseForWrongPassword(): void
-    {
-        $user = $this->createUser('correctPassword123');
-
-        $this->assertFalse($user->verifyPassword('wrongPassword123'));
-    }
-
     public function testGettersReturnCorrectValues(): void
     {
         $user = $this->createUser();
@@ -268,14 +253,14 @@ final class UserTest extends TestCase
         return User::register(
             'Test User',
             Email::fromString('test@example.com'),
-            PasswordHash::createFromPlain($password)
+            TestPasswordHasher::fixtureHash($password)
         );
     }
 
     private function userWithEmail(string $email, bool $isAdmin = false): User
     {
         return $isAdmin
-            ? User::register('Admin', Email::fromString($email), PasswordHash::createFromPlain('password123'), Role::admin())
-            : User::register('Test User', Email::fromString($email), PasswordHash::createFromPlain('password123'));
+            ? User::register('Admin', Email::fromString($email), TestPasswordHasher::fixtureHash('password123'), Role::admin())
+            : User::register('Test User', Email::fromString($email), TestPasswordHasher::fixtureHash('password123'));
     }
 }

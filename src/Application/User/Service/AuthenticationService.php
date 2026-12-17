@@ -16,6 +16,7 @@ final readonly class AuthenticationService
     public function __construct(
         private UserRepositoryInterface $userRepository,
         private TokenIssuerInterface $tokenIssuer,
+        private PasswordHasherInterface $passwordHasher,
     ) {
     }
 
@@ -33,7 +34,7 @@ final readonly class AuthenticationService
             throw UserDeactivatedException::forUser($user->getId());
         }
 
-        if (!$user->verifyPassword($dto->password)) {
+        if (!$this->passwordHasher->verify($user->getPasswordHash(), $dto->password)) {
             throw InvalidCredentialsException::forEmail($dto->email);
         }
 

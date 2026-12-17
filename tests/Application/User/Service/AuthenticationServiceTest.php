@@ -14,9 +14,9 @@ use App\Domain\User\Exception\InvalidCredentialsException;
 use App\Domain\User\Exception\UserDeactivatedException;
 use App\Domain\User\Repository\UserRepositoryInterface;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
 use App\Domain\User\ValueObject\UserId;
+use App\Tests\Support\TestPasswordHasher;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
@@ -25,13 +25,15 @@ final class AuthenticationServiceTest extends TestCase
 {
     private UserRepositoryInterface $userRepository;
     private TokenIssuerInterface $tokenIssuer;
+    private TestPasswordHasher $passwordHasher;
     private AuthenticationService $service;
 
     protected function setUp(): void
     {
         $this->userRepository = $this->createMock(UserRepositoryInterface::class);
         $this->tokenIssuer = $this->createMock(TokenIssuerInterface::class);
-        $this->service = new AuthenticationService($this->userRepository, $this->tokenIssuer);
+        $this->passwordHasher = new TestPasswordHasher();
+        $this->service = new AuthenticationService($this->userRepository, $this->tokenIssuer, $this->passwordHasher);
     }
 
     public function testAuthenticateReturnsLoginResult(): void
@@ -61,6 +63,11 @@ final class AuthenticationServiceTest extends TestCase
         $this->assertSame('Bearer', $result->tokenType);
         $this->assertSame(7200, $result->expiresIn);
         $this->assertSame($user, $result->user);
+        self::assertSame(
+            [[$user->getPasswordHash(), 'securePassword123']],
+            $this->passwordHasher->verifiedCalls,
+            'AuthenticationService must verify the DTO plain password against the stored password hash through the port.',
+        );
     }
 
     public function testAuthenticateThrowsWhenUserNotFound(): void
@@ -107,10 +114,16 @@ final class AuthenticationServiceTest extends TestCase
             ->method('findByEmail')
             ->willReturn($user);
 
-        $this->expectException(InvalidCredentialsException::class);
-        $this->expectExceptionMessage('Invalid credentials for email: john@example.com');
-
-        $this->service->authenticate($dto);
+        try {
+            $this->service->authenticate($dto);
+            self::fail('Expected InvalidCredentialsException');
+        } catch (InvalidCredentialsException $exception) {
+            self::assertSame('Invalid credentials for email: john@example.com', $exception->getMessage());
+            self::assertSame(
+                [[$user->getPasswordHash(), 'wrongPassword123']],
+                $this->passwordHasher->verifiedCalls,
+            );
+        }
     }
 
     public function testAuthenticateTrimsAndLowercasesEmail(): void
@@ -137,7 +150,7 @@ final class AuthenticationServiceTest extends TestCase
     private function createUser(string $name, string $email, string $password): User
     {
         $emailVo = Email::fromString($email);
-        $passwordHash = PasswordHash::createFromPlain($password);
+        $passwordHash = TestPasswordHasher::fixtureHash($password);
         $role = Role::user();
 
         return new User(

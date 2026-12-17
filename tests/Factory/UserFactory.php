@@ -9,6 +9,7 @@ use App\Domain\User\ValueObject\Email;
 use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
 use App\Domain\User\ValueObject\UserId;
+use App\Tests\Support\TestPasswordHasher;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
@@ -22,10 +23,14 @@ use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
  * The default password is fixed and public on purpose - demo/test logins must
  * be predictable, and a random one would make every seeded account unusable.
  *
- * The hash is memoized for the process: `PasswordHash::createFromPlain()` always
- * uses the domain cost (13) and the framework hasher is never involved, so hashing
- * per user would add ~0.4 s to each creation. One hash for one fixed password is
- * not a security concern in tests and keeps a 50-user story fast.
+ * The hash is memoized for the process: fixtures use the hasher port at cost 4
+ * through TestPasswordHasher, so hashing per user would add needless time to
+ * each creation. One hash for one fixed password is not a security concern in
+ * tests/dev demo and keeps a 50-user story fast.
+ *
+ * Dev/test demo seeds built from this factory therefore persist cost-4 hashes —
+ * acceptable outside production; the container's cost-13 adapter verifies them
+ * because password_verify ignores the embedded cost.
  *
  * @extends PersistentObjectFactory<User>
  */
@@ -56,7 +61,7 @@ final class UserFactory extends PersistentObjectFactory
             'id' => UserId::generate()->toBytes(),
             'name' => self::faker()->name(),
             'email' => Email::fromString(self::faker()->unique()->safeEmail()),
-            'passwordHash' => self::$defaultPasswordHash ??= PasswordHash::createFromPlain(self::DEFAULT_PASSWORD),
+            'passwordHash' => self::$defaultPasswordHash ??= TestPasswordHasher::fixtureHash(self::DEFAULT_PASSWORD),
             'role' => Role::user(),
             'isActive' => true,
         ];

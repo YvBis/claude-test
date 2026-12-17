@@ -50,6 +50,15 @@ services:
         arguments:
             $tokenTtl: '%lexik_jwt_authentication.token_ttl%'
 
+    # Task 10.27: password hasher port. Same prototype-order rule as 10.11 —
+    # alias and scalar argument stay after the Security prototype block above.
+    App\Application\User\Service\PasswordHasherInterface:
+        alias: App\Infrastructure\Security\BcryptPasswordHasher
+
+    App\Infrastructure\Security\BcryptPasswordHasher:
+        arguments:
+            $cost: '%password.bcrypt_cost%'
+
     # Controller namespace
     App\Controller\:
         resource: '../src/Controller/'
@@ -117,3 +126,4 @@ parameters:
     search.items_index: items
     search.collections_index: collections
     search.circuit_ttl_seconds: 30
+    password.bcrypt_cost: 13

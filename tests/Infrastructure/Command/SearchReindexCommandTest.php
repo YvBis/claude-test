@@ -15,8 +15,8 @@ use App\Domain\Tag\Entity\Tag;
 use App\Domain\Tag\ValueObject\TagName;
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
 use App\Tests\Infrastructure\Search\EngineBackedSearchTestCase;
+use App\Tests\Support\TestPasswordHasher;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Command\Command;
@@ -45,7 +45,7 @@ final class SearchReindexCommandTest extends EngineBackedSearchTestCase
         $user = User::register(
             name: 'Reindex User',
             email: Email::fromString('reindex_'.\uniqid().'@example.com'),
-            passwordHash: PasswordHash::createFromPlain('Pass123!'),
+            passwordHash: TestPasswordHasher::fixtureHash('Pass123!'),
         );
         $em->persist($user);
         $collection = Collection::create(

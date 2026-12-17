@@ -1,8 +1,9 @@
 # Changelog
 
-## Этап 10 — аудит-исправления (закрыт 2026-12-08, переоткрыт санкцией 2026-12-10 под Dependabot; 26/26, итого 86/86)
+## Этап 10 — аудит-исправления (закрыт 2026-12-08, переоткрыт санкцией 2026-12-10 под Dependabot; 27/27, итого 87/87)
 
 ### Исправления
+- **Порт хеширования пароля** (10.27, поднят из fwd-36): `PasswordHash` больше не вызывает `password_*` — порт `PasswordHasherInterface` (Application) и native-адаптер `BcryptPasswordHasher` (Infrastructure), cost — параметр `password.bcrypt_cost`, общий с guarded `security.password_hashers`; `User::verifyPassword`/`createFromPlain`/`BCRYPT_COST` удалены, 61 фикстурный вызов мигрирован на cost-4 адаптер, `hash()` держит правила plain, `verify()` — сырой `password_verify`; ADR-0005.
 - **Security-бамп Symfony `7.4.27`** (10.26): lock-only `composer update "symfony/*" --with-dependencies` после волны 52 advisories в 16 пакетах; все затронутые пакеты на `7.4.27`, `composer.json` не тронут, `Dependency Audit` снова зелёный.
 - **Security-бамп `json5` и `lcobucci/jwt`** (10.25): lock-only — `colinodell/json5` `3.0.0 → 3.1.1` (dev, via infection) и `lcobucci/jwt` `5.6.0 → 5.6.2` (runtime, via Lexik JWT; `5.7.0` требует PHP 8.4+ и на 8.3 исключён платформенным пином). `composer.json` не тронут; `Dependency Audit` снова зелёный.
 - **Dependabot security-only** (10.24, поднят из fwd-37): `.github/dependabot.yml` — только composer, `lockfile-only`, одна сгруппированная PR на волну advisories вместо ручных lock-бюмпов (10.17/10.20/10.21); ключи ревью зеркалятся в Dependabot-секреты (ADR/0004). Доказательство первой волной — открытый триггер.

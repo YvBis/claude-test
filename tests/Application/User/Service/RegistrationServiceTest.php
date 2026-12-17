@@ -14,19 +14,22 @@ use App\Domain\User\Repository\UserRepositoryInterface;
 use App\Domain\User\ValueObject\Email;
 use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
+use App\Tests\Support\TestPasswordHasher;
 use PHPUnit\Framework\TestCase;
 
 final class RegistrationServiceTest extends TestCase
 {
     private UserRepositoryInterface $userRepository;
     private UnitOfWorkInterface $unitOfWork;
+    private TestPasswordHasher $passwordHasher;
     private RegistrationService $service;
 
     protected function setUp(): void
     {
         $this->userRepository = $this->createMock(UserRepositoryInterface::class);
         $this->unitOfWork = $this->createMock(UnitOfWorkInterface::class);
-        $this->service = new RegistrationService($this->userRepository, $this->unitOfWork);
+        $this->passwordHasher = new TestPasswordHasher();
+        $this->service = new RegistrationService($this->userRepository, $this->unitOfWork, $this->passwordHasher);
     }
 
     public function testRegisterCreatesUserAndSaves(): void
@@ -61,7 +64,15 @@ final class RegistrationServiceTest extends TestCase
         $this->assertSame('user', $user->getRole()->value());
         $this->assertTrue($user->isActive());
         $this->assertInstanceOf(PasswordHash::class, $user->getPasswordHash());
-        $this->assertTrue($user->getPasswordHash()->verify('securePassword123'));
+        self::assertSame(
+            ['securePassword123'],
+            $this->passwordHasher->hashedPlainPasswords,
+            'RegistrationService must hash the DTO plain password through the port.',
+        );
+        self::assertTrue(
+            $this->passwordHasher->verify($user->getPasswordHash(), 'securePassword123'),
+            'The saved password hash must verify against the plain password through the port.',
+        );
     }
 
     public function testRegisterThrowsWhenEmailExists(): void

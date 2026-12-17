@@ -19,7 +19,7 @@ use App\Domain\Item\ValueObject\ItemId;
 use App\Domain\User\Entity\User;
 use App\Domain\User\Repository\UserRepositoryInterface;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
+use App\Tests\Support\TestPasswordHasher;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -44,7 +44,7 @@ final class CommentServiceTest extends TestCase
         $this->author = User::register(
             name: 'Comment Service Test',
             email: Email::fromString('comment_service_test@example.com'),
-            passwordHash: PasswordHash::createFromPlain('Pass123!'),
+            passwordHash: TestPasswordHasher::fixtureHash('Pass123!'),
         );
 
         $collection = Collection::create(

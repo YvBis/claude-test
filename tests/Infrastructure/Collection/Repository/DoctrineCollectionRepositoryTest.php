@@ -11,7 +11,7 @@ use App\Domain\Collection\ValueObject\Theme;
 use App\Domain\Common\ValueObject\OwnerId;
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
+use App\Tests\Support\TestPasswordHasher;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Clock;
@@ -36,7 +36,7 @@ final class DoctrineCollectionRepositoryTest extends KernelTestCase
         $user = User::register(
             name: $label,
             email: Email::fromString(\sprintf('coll_repo_%s_%s@example.com', $label, \uniqid())),
-            passwordHash: PasswordHash::createFromPlain('Pass123!'),
+            passwordHash: TestPasswordHasher::fixtureHash('Pass123!'),
         );
         $this->em->persist($user);
 

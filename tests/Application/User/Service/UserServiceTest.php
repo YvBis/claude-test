@@ -17,9 +17,9 @@ use App\Domain\User\Exception\SelfActionForbiddenException;
 use App\Domain\User\Exception\UserNotFoundException;
 use App\Domain\User\Repository\UserRepositoryInterface;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
 use App\Domain\User\ValueObject\UserId;
+use App\Tests\Support\TestPasswordHasher;
 use PHPUnit\Framework\TestCase;
 
 final class UserServiceTest extends TestCase
@@ -27,7 +27,7 @@ final class UserServiceTest extends TestCase
     public function testListUsersDelegatesWithPagination(): void
     {
         $users = [
-            User::register('Ada', Email::fromString('ada@example.com'), PasswordHash::createFromPlain('secret123'), Role::admin()),
+            User::register('Ada', Email::fromString('ada@example.com'), TestPasswordHasher::fixtureHash('secret123'), Role::admin()),
         ];
 
         $service = new UserService(
@@ -206,7 +206,7 @@ final class UserServiceTest extends TestCase
 
     private function admin(string $email): User
     {
-        return User::register('Admin', Email::fromString($email), PasswordHash::createFromPlain('secret123'), Role::admin());
+        return User::register('Admin', Email::fromString($email), TestPasswordHasher::fixtureHash('secret123'), Role::admin());
     }
 
     public function testUpdatePromotes(): void
@@ -332,7 +332,7 @@ final class UserServiceTest extends TestCase
 
     private function user(string $email): User
     {
-        return User::register('User', Email::fromString($email), PasswordHash::createFromPlain('secret123'));
+        return User::register('User', Email::fromString($email), TestPasswordHasher::fixtureHash('secret123'));
     }
 
     /** @param list<User> $users */

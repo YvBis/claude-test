@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Infrastructure\Ci;
 
 use App\Domain\User\Entity\User;
-use App\Domain\User\ValueObject\PasswordHash;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Yaml\Yaml;
@@ -62,9 +61,9 @@ final class SecurityConfigTest extends TestCase
                 self::assertNull(
                     $config[$key]['security']['password_hashers'] ?? null,
                     \sprintf(
-                        '%s must not override security.password_hashers under %s. The domain hashes passwords itself '
-                        .'through PasswordHash::createFromPlain() at BCRYPT_COST, so a framework-hasher override has no '
-                        .'effect on any test run and only documents a cost that never applies (10.13).',
+                        '%s must not override security.password_hashers under %s. The framework hasher is a guarded '
+                        .'fallback mirroring password.bcrypt_cost; a when@* override has no effect on the adapter and '
+                        .'only documents a cost that never applies (10.13/10.27).',
                         $file,
                         (string) $key,
                     ),
@@ -73,16 +72,33 @@ final class SecurityConfigTest extends TestCase
         }
     }
 
-    public function testUserHasherIsBcryptAtTheDomainCostAndIsSelectedFirst(): void
+    public function testPasswordBcryptCostParameterIsThirteen(): void
+    {
+        $services = Yaml::parseFile($this->projectRoot().'/config/services.yaml');
+        self::assertIsArray($services);
+
+        self::assertSame(
+            13,
+            $services['parameters']['password.bcrypt_cost'] ?? null,
+            'password.bcrypt_cost is the single cost policy source shared by BcryptPasswordHasher and the framework '
+            .'hasher mirror in security.yaml (10.27). Changing it must be a deliberate policy change.',
+        );
+    }
+
+    public function testUserHasherIsBcryptAtTheConfiguredCostAndIsSelectedFirst(): void
     {
         $baseFile = $this->projectRoot().'/config/packages/security.yaml';
         $baseConfig = Yaml::parseFile($baseFile);
         self::assertIsArray($baseConfig);
+        $baseServices = Yaml::parseFile($this->projectRoot().'/config/services.yaml');
+        self::assertIsArray($baseServices);
+        $costParameter = $baseServices['parameters']['password.bcrypt_cost'] ?? null;
+        self::assertIsInt($costParameter);
         self::assertArrayHasKey(
             'password_hashers',
             $baseConfig['security'] ?? [],
             'The base security.yaml must declare security.password_hashers. Without it the framework falls back '
-            .'to a bundle default and the domain constant stops being mirrored anywhere (10.13).',
+            .'to a bundle default and the guarded mirror stops tracking password.bcrypt_cost (10.13/10.27).',
         );
 
         foreach ($this->securityConfigFiles() as $file) {
@@ -111,15 +127,29 @@ final class SecurityConfigTest extends TestCase
 
             self::assertSame('bcrypt', $hashers[$firstKey]['algorithm'] ?? null);
 
-            self::assertSame(
-                PasswordHash::BCRYPT_COST,
-                $hashers[$firstKey]['cost'] ?? null,
-                \sprintf(
-                    'The framework hasher cost in %s must mirror PasswordHash::BCRYPT_COST. Two independent numbers '
-                    .'for the same policy drift: needsRehash() compares against the domain constant.',
-                    $file,
-                ),
-            );
+            $cost = $hashers[$firstKey]['cost'] ?? null;
+            if (\is_string($cost)) {
+                self::assertSame(
+                    '%password.bcrypt_cost%',
+                    $cost,
+                    \sprintf(
+                        'The framework hasher cost in %s must reference the %%password.bcrypt_cost%% parameter '
+                        .'(10.27).',
+                        $file,
+                    ),
+                );
+            } else {
+                self::assertIsInt($cost);
+                self::assertSame(
+                    $costParameter,
+                    $cost,
+                    \sprintf(
+                        'The framework hasher cost in %s must equal password.bcrypt_cost (13): two independent '
+                        .'numbers for the same policy drift (10.13/10.27).',
+                        $file,
+                    ),
+                );
+            }
 
             self::assertArrayHasKey(
                 PasswordAuthenticatedUserInterface::class,

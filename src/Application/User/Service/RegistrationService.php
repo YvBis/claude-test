@@ -11,7 +11,6 @@ use App\Domain\User\Entity\User;
 use App\Domain\User\Exception\UserAlreadyExistsException;
 use App\Domain\User\Repository\UserRepositoryInterface;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
 
 final readonly class RegistrationService
@@ -19,6 +18,7 @@ final readonly class RegistrationService
     public function __construct(
         private UserRepositoryInterface $userRepository,
         private UnitOfWorkInterface $unitOfWork,
+        private PasswordHasherInterface $passwordHasher,
     ) {
     }
 
@@ -34,7 +34,7 @@ final readonly class RegistrationService
             throw UserAlreadyExistsException::withEmail($email->value());
         }
 
-        $passwordHash = PasswordHash::createFromPlain($dto->password);
+        $passwordHash = $this->passwordHasher->hash($dto->password);
         $user = User::register($dto->name, $email, $passwordHash, $role);
 
         $this->userRepository->save($user);

@@ -14,7 +14,7 @@ use App\Domain\Tag\Repository\TagRepositoryInterface;
 use App\Domain\Tag\ValueObject\TagName;
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
+use App\Tests\Support\TestPasswordHasher;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -35,7 +35,7 @@ final class TagPersistenceTest extends KernelTestCase
         $user = User::register(
             name: 'Tag Persistence Test',
             email: Email::fromString(\sprintf('tag_persist_%s@example.com', \uniqid())),
-            passwordHash: PasswordHash::createFromPlain('Pass123!'),
+            passwordHash: TestPasswordHasher::fixtureHash('Pass123!'),
         );
 
         $collection = Collection::create(

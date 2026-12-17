@@ -17,7 +17,7 @@ use App\Domain\Tag\Entity\Tag;
 use App\Domain\Tag\ValueObject\TagName;
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
+use App\Tests\Support\TestPasswordHasher;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\PersistentCollection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -43,7 +43,7 @@ final class DoctrineItemRepositoryTest extends KernelTestCase
         $user = User::register(
             name: $label,
             email: Email::fromString(\sprintf('item_repo_%s_%s@example.com', $label, \uniqid())),
-            passwordHash: PasswordHash::createFromPlain('Pass123!'),
+            passwordHash: TestPasswordHasher::fixtureHash('Pass123!'),
         );
         $this->em->persist($user);
 

@@ -17,7 +17,7 @@ use App\Domain\Like\ValueObject\LikeId;
 use App\Domain\User\Entity\User;
 use App\Domain\User\Repository\UserRepositoryInterface;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
+use App\Tests\Support\TestPasswordHasher;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -42,7 +42,7 @@ final class LikeServiceTest extends TestCase
         $this->owner = User::register(
             name: 'Like Service Test',
             email: Email::fromString('like_service_test@example.com'),
-            passwordHash: PasswordHash::createFromPlain('Pass123!'),
+            passwordHash: TestPasswordHasher::fixtureHash('Pass123!'),
         );
 
         $collection = Collection::create(
@@ -59,7 +59,7 @@ final class LikeServiceTest extends TestCase
         return User::register(
             name: 'Other Like Service Test',
             email: Email::fromString('like_service_other@example.com'),
-            passwordHash: PasswordHash::createFromPlain('Pass123!'),
+            passwordHash: TestPasswordHasher::fixtureHash('Pass123!'),
         );
     }
 

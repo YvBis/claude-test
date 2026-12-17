@@ -204,11 +204,6 @@ final class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->touch();
     }
 
-    public function verifyPassword(string $plainPassword): bool
-    {
-        return $this->passwordHash->verify($plainPassword);
-    }
-
     #[\Override]
     public function getRoles(): array
     {
