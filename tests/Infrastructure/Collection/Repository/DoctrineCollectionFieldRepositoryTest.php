@@ -14,7 +14,7 @@ use App\Domain\Collection\ValueObject\FieldType;
 use App\Domain\Common\ValueObject\OwnerId;
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
+use App\Tests\Support\TestPasswordHasher;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class DoctrineCollectionFieldRepositoryTest extends KernelTestCase
@@ -32,7 +32,7 @@ final class DoctrineCollectionFieldRepositoryTest extends KernelTestCase
         $user = User::register(
             name: 'Field Repo Test',
             email: Email::fromString('field_repo_test@example.com'),
-            passwordHash: PasswordHash::createFromPlain('Pass123!'),
+            passwordHash: TestPasswordHasher::fixtureHash('Pass123!'),
         );
 
         // Override id to fixed binary UUID (register() generates its own)

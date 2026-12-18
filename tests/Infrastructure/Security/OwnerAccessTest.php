@@ -7,9 +7,9 @@ namespace App\Tests\Infrastructure\Security;
 use App\Domain\Common\ValueObject\OwnerId;
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
 use App\Infrastructure\Security\OwnerAccess;
+use App\Tests\Support\TestPasswordHasher;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -89,7 +89,7 @@ final class OwnerAccessTest extends TestCase
         $email = Email::fromString(($isAdmin ? 'admin' : 'user').'@example.com');
 
         return $isAdmin
-            ? User::register('Test User', $email, PasswordHash::createFromPlain('password123'), Role::admin())
-            : User::register('Test User', $email, PasswordHash::createFromPlain('password123'));
+            ? User::register('Test User', $email, TestPasswordHasher::fixtureHash('password123'), Role::admin())
+            : User::register('Test User', $email, TestPasswordHasher::fixtureHash('password123'));
     }
 }

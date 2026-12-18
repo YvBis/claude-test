@@ -6,10 +6,10 @@ namespace App\Tests\Infrastructure\Api\Controller;
 
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
 use App\Domain\User\ValueObject\UserId;
 use App\Infrastructure\Api\Controller\AbstractApiController;
+use App\Tests\Support\TestPasswordHasher;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -86,7 +86,7 @@ final class ControllerIdentityGuardTest extends TestCase
             id: UserId::generate()->toBytes(),
             name: 'John Doe',
             email: Email::fromString('john@example.com'),
-            passwordHash: PasswordHash::createFromPlain('securePassword123'),
+            passwordHash: TestPasswordHasher::fixtureHash('securePassword123'),
             role: Role::user(),
             isActive: true,
         );

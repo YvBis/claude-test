@@ -7,10 +7,10 @@ namespace App\Tests\Infrastructure\User\Repository;
 use App\Domain\User\Entity\User;
 use App\Domain\User\Repository\UserRepositoryInterface;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
 use App\Domain\User\ValueObject\UserId;
 use App\Infrastructure\User\Repository\DoctrineUserRepository;
+use App\Tests\Support\TestPasswordHasher;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\MockClock;
@@ -229,7 +229,7 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
         return User::register(
             name: $name,
             email: Email::fromString($email),
-            passwordHash: PasswordHash::createFromPlain('password123'),
+            passwordHash: TestPasswordHasher::fixtureHash('password123'),
             role: Role::user(),
         );
     }

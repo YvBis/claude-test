@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Infrastructure\Api\Controller;
 
+use App\Application\User\Service\PasswordHasherInterface;
 use App\Domain\User\Entity\User;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -176,6 +177,8 @@ class RegistrationControllerTest extends WebTestCase
         $this->assertNotNull($user);
         $this->assertSame('John Doe', $user->getName());
         $this->assertSame('john@example.com', $user->getEmail()->value());
-        $this->assertTrue($user->getPasswordHash()->verify('securePassword123'));
+        $passwordHasher = static::getContainer()->get(PasswordHasherInterface::class);
+        $this->assertInstanceOf(PasswordHasherInterface::class, $passwordHasher);
+        $this->assertTrue($passwordHasher->verify($user->getPasswordHash(), 'securePassword123'));
     }
 }

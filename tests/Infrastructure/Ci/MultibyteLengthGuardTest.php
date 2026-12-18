@@ -47,9 +47,9 @@ final class MultibyteLengthGuardTest extends TestCase
             'count' => 1,
             'reason' => 'a UUID is 16 binary bytes by type, not text',
         ],
-        'src/Domain/User/ValueObject/PasswordHash.php' => [
+        'src/Infrastructure/Security/BcryptPasswordHasher.php' => [
             'count' => 2,
-            'reason' => 'both are genuinely bytes: the plain minimum and the 72-byte bcrypt input bound (review-15); codepoint parity for the minimum is owned by review-15 as well',
+            'reason' => 'both are genuinely bytes: the plain minimum and the 72-byte bcrypt input bound (review-15/10.27); codepoint parity for the minimum is owned by review-15 as well',
         ],
     ];
 
@@ -92,7 +92,7 @@ final class MultibyteLengthGuardTest extends TestCase
         self::assertSame(
             [
                 'src/Domain/Common/ValueObject/UuidBinaryValue.php: 2 byte checks (allowance is 1)',
-                'src/Domain/User/ValueObject/PasswordHash.php: allowlisted but no longer measures bytes',
+                'src/Infrastructure/Security/BcryptPasswordHasher.php: allowlisted but no longer measures bytes',
             ],
             self::violations($sites, self::ALLOWED_BYTE_CHECKS),
         );
@@ -103,7 +103,7 @@ final class MultibyteLengthGuardTest extends TestCase
         self::assertSame(
             [
                 'src/Domain/Common/ValueObject/UuidBinaryValue.php: allowlisted but no longer measures bytes',
-                'src/Domain/User/ValueObject/PasswordHash.php: allowlisted but no longer measures bytes',
+                'src/Infrastructure/Security/BcryptPasswordHasher.php: allowlisted but no longer measures bytes',
             ],
             self::violations([], self::ALLOWED_BYTE_CHECKS),
         );

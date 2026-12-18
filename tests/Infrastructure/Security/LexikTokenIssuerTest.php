@@ -8,9 +8,9 @@ use App\Application\User\Service\IssuedToken;
 use App\Application\User\Service\TokenIssuerInterface;
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
 use App\Domain\User\ValueObject\UserId;
+use App\Tests\Support\TestPasswordHasher;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -56,7 +56,7 @@ final class LexikTokenIssuerTest extends KernelTestCase
             id: UserId::generate()->toBytes(),
             name: 'John Doe',
             email: Email::fromString($email),
-            passwordHash: PasswordHash::createFromPlain('securePassword123'),
+            passwordHash: TestPasswordHasher::fixtureHash('securePassword123'),
             role: Role::user(),
             isActive: true,
         );

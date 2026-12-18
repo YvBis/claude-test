@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Story;
 
+use App\Application\User\Service\PasswordHasherInterface;
 use App\Domain\Collection\Entity\Collection;
 use App\Domain\Collection\ValueObject\FieldType;
 use App\Domain\Comment\Entity\Comment;
@@ -89,9 +90,12 @@ final class DemoStoryTest extends KernelTestCase
         // README promises the literal password, so the test pins the literal,
         // not UserFactory::DEFAULT_PASSWORD: if the factory default drifts while
         // the document keeps promising it, this is the assertion that goes red.
+        $passwordHasher = self::getContainer()->get(PasswordHasherInterface::class);
+        self::assertInstanceOf(PasswordHasherInterface::class, $passwordHasher);
+
         foreach ([DemoCatalog::ADMIN_EMAIL, \sprintf(DemoCatalog::USER_EMAIL_PATTERN, 1)] as $email) {
             self::assertTrue(
-                $byEmail[$email]->getPasswordHash()->verify('password123'),
+                $passwordHasher->verify($byEmail[$email]->getPasswordHash(), 'password123'),
                 'Demo account must accept the documented password: '.$email,
             );
         }

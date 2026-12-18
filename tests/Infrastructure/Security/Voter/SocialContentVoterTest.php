@@ -15,10 +15,10 @@ use App\Domain\Item\Entity\Item;
 use App\Domain\Like\Entity\Like;
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
 use App\Domain\User\ValueObject\UserId;
 use App\Infrastructure\Security\Voter\SocialContentVoter;
+use App\Tests\Support\TestPasswordHasher;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
@@ -41,7 +41,7 @@ final class SocialContentVoterTest extends TestCase
         $this->admin = User::register(
             'Admin',
             Email::fromString('admin@example.com'),
-            PasswordHash::createFromPlain('password123'),
+            TestPasswordHasher::fixtureHash('password123'),
             Role::admin(),
         );
 
@@ -143,7 +143,7 @@ final class SocialContentVoterTest extends TestCase
             id: UserId::generate()->toBytes(),
             name: 'User',
             email: Email::fromString($email),
-            passwordHash: PasswordHash::createFromPlain('password123'),
+            passwordHash: TestPasswordHasher::fixtureHash('password123'),
             role: Role::user(),
         );
     }

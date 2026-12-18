@@ -10,14 +10,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Embeddable]
 final readonly class PasswordHash implements \Stringable
 {
-    public const int BCRYPT_COST = 13;
-
     /**
-     * Bounds for the plain-text password at the API boundary. MAX is an
-     * API/product limit with no domain invariant behind it: the hash column is
-     * 255, but nothing in the domain constrains the plain input above, so the
-     * check lives in the DTOs (RegisterUserDTO, CreateUserDTO, LoginUserDTO).
-     * Recorded, not silently aligned, per the 8.6 review.
+     * API-policy bounds shared by DTO validation, OpenAPI and the hasher
+     * adapter. They live here for the same reason as the existing byte cap —
+     * moving them to a dedicated policy class is out of scope for 10.27.
      */
     public const int MIN_PLAIN_LENGTH = 8;
 
@@ -50,25 +46,6 @@ final readonly class PasswordHash implements \Stringable
         return new self($hash);
     }
 
-    public static function createFromPlain(string $plainPassword): self
-    {
-        if (\strlen($plainPassword) < self::MIN_PLAIN_LENGTH) {
-            throw new \InvalidArgumentException(\sprintf('Password must be at least %d characters', self::MIN_PLAIN_LENGTH));
-        }
-
-        if (\str_contains($plainPassword, "\0")) {
-            throw new \InvalidArgumentException('Password must not contain null bytes');
-        }
-
-        if (\strlen($plainPassword) > self::BCRYPT_MAX_BYTES) {
-            throw new \InvalidArgumentException(\sprintf('Password cannot exceed %d bytes', self::BCRYPT_MAX_BYTES));
-        }
-
-        $hash = \password_hash($plainPassword, PASSWORD_BCRYPT, ['cost' => self::BCRYPT_COST]);
-
-        return new self($hash);
-    }
-
     private static function isValidHash(string $hash): bool
     {
         return 1 === \preg_match('/^\$2[aby]\$\d{2}\$[\.\/A-Za-z0-9]{53}$/', $hash);
@@ -77,16 +54,6 @@ final readonly class PasswordHash implements \Stringable
     public function value(): string
     {
         return $this->hash;
-    }
-
-    public function verify(string $plainPassword): bool
-    {
-        return \password_verify($plainPassword, $this->hash);
-    }
-
-    public function needsRehash(): bool
-    {
-        return \password_needs_rehash($this->hash, PASSWORD_BCRYPT, ['cost' => self::BCRYPT_COST]);
     }
 
     public function equals(self $other): bool

@@ -6,8 +6,8 @@ namespace App\Tests\Infrastructure\Api\Controller;
 
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
+use App\Tests\Support\TestPasswordHasher;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -115,7 +115,7 @@ final class AuthRateLimiterTest extends WebTestCase
         $user = User::register(
             $name,
             Email::fromString($email),
-            PasswordHash::createFromPlain($plainPassword),
+            TestPasswordHasher::fixtureHash($plainPassword),
             Role::user(),
         );
 

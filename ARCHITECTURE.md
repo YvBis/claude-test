@@ -33,7 +33,7 @@ TaskFlow — REST API для управления личными коллекц�
 | `User` | `Entity/User.php` | Сущность пользователя (id, name, email, passwordHash, role, isActive) |
 | `UserId` | `ValueObject/UserId.php` | Бинарный UUID |
 | `Email` | `ValueObject/Email.php` | Value Object email с валидацией |
-| `PasswordHash` | `ValueObject/PasswordHash.php` | Хеш пароля (bcrypt) |
+| `PasswordHash` | `ValueObject/PasswordHash.php` | Хеш пароля: VO формата/равенства и API-константы длин; bcrypt — порт `PasswordHasherInterface` → `BcryptPasswordHasher` (10.27) |
 | `Role` | `ValueObject/Role.php` | Роль (user/admin) через RoleEnum |
 | `UserRepositoryInterface` | `Repository/UserRepositoryInterface.php` | Интерфейс репозитория |
 
@@ -41,10 +41,8 @@ TaskFlow — REST API для управления личными коллекц�
 - Уникальность email
 - Роли: `user`, `admin`
 - Блокировка через `isActive`
-- Пароль верифицируется через `verifyPassword()`
-- Вход bcrypt — максимум 72 байта (`PasswordHash::BCRYPT_MAX_BYTES`): создание аккаунта
-  отклоняет более длинный plain с 422, логин **не** ограничен, чтобы существующие хеши
-  продолжали работать (review-15); NUL-байт отклоняется в обоих путях (иначе `ValueError` → 500)
+- Пароль создаётся и проверяется через порт `PasswordHasherInterface` (Application) → `BcryptPasswordHasher` (Infrastructure, 10.27); cost — параметр `password.bcrypt_cost` (13), общий с guarded `security.password_hashers` (`%password.bcrypt_cost%`). `User::verifyPassword()` удалён; VO `PasswordHash` хранит только формат/`equals` и API-константы длин.
+- Вход bcrypt — максимум 72 байта (`PasswordHash::BCRYPT_MAX_BYTES`): создание аккаунта (`hash()`, adapter) отклоняет более длинный plain с 422, логин **не** ограничен, чтобы существующие хеши продолжали работать (review-15), а `verify()` — сырой `password_verify` без капов; NUL-байт отклоняется в обоих путях (создание — `InvalidArgumentException` до `ValueError`, логин — DTO-валидация 422)
 
 **Асимметрия ответов по состоянию аккаунта (fwd-31, исключение из политики D7).** На логине неактивный аккаунт отвечает **403** со стабильным `User account is deactivated` — вы предъявили настоящие учётные данные, значит заслужили объяснение. Для уже выданного bearer-токена неактивный или удалённый аккаунт отвечает **401** `User not found`: файрвол `api` stateless, поэтому `UserProvider::loadUserByIdentifier()` перечитывает пользователя на каждом запросе, и заблокированный должен выглядеть как отсутствующий — иначе 401 стал бы оракулом перечисления аккаунтов для держателя токена. Проверка стоит в обоих методах провайдера, но боевой путь — именно `loadUserByIdentifier` (`refreshUser` зовут только сессионные файрволы, которых в проекте нет). Это «отзыв при следующем чтении», а не мгновенный: in-flight запросы не прерываются.
 
@@ -54,7 +52,8 @@ Infrastructure-адаптер — то есть домен зависит от `
 вендором, а не с нашим Infrastructure (в отличие от исключения про Doctrine-типы): тем же
 классом пользуются `UserProvider::loadUserByIdentifier()` (отдаёт сущность в Lexik) и
 `password_hashers` в `security.yaml`, где `App\Domain\User\Entity\User` — ключ фабрики
-хешеров (bcrypt/13, гард `SecurityConfigTest`). Сущность в сессию не сериализуется —
+хешеров (bcrypt/13 через `%password.bcrypt_cost%`, гард `SecurityConfigTest`; сам
+`src` ходит через `BcryptPasswordHasher`, 10.27). Сущность в сессию не сериализуется —
 почему, разобрано выше в fwd-31.
 Триггер пересмотра: второй файрвол (сессионный), либо не-парольная аутентификация, либо
 второй security-субъект — тогда `User` перестаёт быть субъектом и появляется адаптер в
@@ -317,6 +316,7 @@ Voter отвечает «как этот атрибут правится для 
 | `DoctrineUserRepository` | `src/Infrastructure/User/Repository/DoctrineUserRepository.php` | Реализация репозитория User; `findNamesByIds()` — батч-выборка отображаемых имён по списку id (fwd-5), один запрос на страницу лайков/комментариев вместо одного на строку |
 | `OwnerAccess` | `src/Infrastructure/Security/OwnerAccess.php` | Единственный предикат owner-or-admin (fwd-5, заменил `User::isOwnerOrAdminOf()`). Сравнивает id побайтно, admin-шорткат — здесь; пользуются `AbstractApiController` и `SocialContentVoter`. С 10.12 здесь же `ownerIdOf(User)` — единственная точка конверсии «залогиненный → `OwnerId`» (5 прежних копий в контроллерах убраны; `User::ownerId()` отклонён — сущность не должна носить словарь владения, инверсия fwd-5) |
 | `AuthThrottle` | `src/Infrastructure/Security/AuthThrottle.php` | Троттлинг `login`/`register` (review-13): три лимитера, нормализация email, fail-open, `Retry-After`; бросает `TooManyRequestsHttpException` |
+| `BcryptPasswordHasher` | `src/Infrastructure/Security/BcryptPasswordHasher.php` | Native-адаптер порта `PasswordHasherInterface` (10.27): `hash`/`verify`/`needsRehash`; cost — параметр `password.bcrypt_cost`; `hash()` применяет правила plain (min 8/NUL/≤72 байт), `verify()` — сырой `password_verify` без капов (legacy >72 байт); ADR-0005 |
 | `DoctrineCollectionFieldRepository` | `src/Infrastructure/Collection/Repository/DoctrineCollectionFieldRepository.php` | Реализация репозитория CollectionField |
 | `DoctrineTagRepository` | `src/Infrastructure/Tag/Repository/DoctrineTagRepository.php` | Реализация репозитория Tag; `getOrCreate` — атомарный MySQL upsert; `search` — подстрока `LIKE` (ci, wildcards-escaped), `ORDER BY name` |
 | `TagController` | `src/Infrastructure/Api/Controller/TagController.php` | `GET /api/tags` — список/поиск тегов (?search ci-подстрока, ?limit, ?offset); auth-only, bare `TagDTO[]`; non-scalar `?search` returns 400 with the API envelope (fwd-25); `ApiExceptionSubscriber` мини-этапа 5A не перемапливает 400 на query-параметрах |

@@ -6,9 +6,9 @@ namespace App\Tests\Infrastructure\Api\Controller;
 
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
 use App\Domain\User\ValueObject\UserId;
+use App\Tests\Support\TestPasswordHasher;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTManager;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -79,7 +79,7 @@ final class UnauthorizedEnvelopeTest extends WebTestCase
             id: UserId::generate()->toBytes(),
             name: $name,
             email: Email::fromString($email),
-            passwordHash: PasswordHash::createFromPlain('password123'),
+            passwordHash: TestPasswordHasher::fixtureHash('password123'),
             role: Role::user(),
             isActive: true,
         );

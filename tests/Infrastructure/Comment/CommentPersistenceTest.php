@@ -14,7 +14,7 @@ use App\Domain\Common\ValueObject\OwnerId;
 use App\Domain\Item\Entity\Item;
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
+use App\Tests\Support\TestPasswordHasher;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Clock;
@@ -44,7 +44,7 @@ final class CommentPersistenceTest extends KernelTestCase
         $user = User::register(
             name: 'Comment Persistence Test',
             email: Email::fromString(\sprintf('comment_persist_%s@example.com', \uniqid())),
-            passwordHash: PasswordHash::createFromPlain('Pass123!'),
+            passwordHash: TestPasswordHasher::fixtureHash('Pass123!'),
         );
         $this->em->persist($user);
 

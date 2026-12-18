@@ -13,7 +13,7 @@ use App\Domain\Like\Entity\Like;
 use App\Domain\Like\Repository\LikeRepositoryInterface;
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
+use App\Tests\Support\TestPasswordHasher;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -33,7 +33,7 @@ final class DoctrineLikeRepositoryTest extends KernelTestCase
         $user = User::register(
             name: 'Like Repo Test',
             email: Email::fromString(\sprintf('like_repo_%s@example.com', \uniqid())),
-            passwordHash: PasswordHash::createFromPlain('Pass123!'),
+            passwordHash: TestPasswordHasher::fixtureHash('Pass123!'),
         );
         $this->em->persist($user);
 

@@ -6,10 +6,10 @@ namespace App\Tests\Infrastructure\Security;
 
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\Role;
 use App\Domain\User\ValueObject\UserId;
 use App\Infrastructure\User\Repository\DoctrineUserRepository;
+use App\Tests\Support\TestPasswordHasher;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -172,7 +172,7 @@ final class BlockedTokenTest extends WebTestCase
             id: UserId::generate()->toBytes(),
             name: $name,
             email: Email::fromString($email),
-            passwordHash: PasswordHash::createFromPlain('securePassword123'),
+            passwordHash: TestPasswordHasher::fixtureHash('securePassword123'),
             role: Role::user(),
             isActive: true,
         );

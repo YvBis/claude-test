@@ -14,8 +14,8 @@ use App\Domain\Item\Entity\Item;
 use App\Domain\Like\Entity\Like;
 use App\Domain\User\Entity\User;
 use App\Domain\User\ValueObject\Email;
-use App\Domain\User\ValueObject\PasswordHash;
 use App\Domain\User\ValueObject\UserId;
+use App\Tests\Support\TestPasswordHasher;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -53,7 +53,7 @@ final class OwnerCascadeDeletionTest extends KernelTestCase
         $user = User::register(
             name: 'Cascade',
             email: Email::fromString(\sprintf('cascade_%s@example.com', \uniqid())),
-            passwordHash: PasswordHash::createFromPlain('Pass123!'),
+            passwordHash: TestPasswordHasher::fixtureHash('Pass123!'),
         );
         $this->em->persist($user);
 
@@ -117,7 +117,7 @@ final class OwnerCascadeDeletionTest extends KernelTestCase
         $user = User::register(
             name: 'Referential integrity',
             email: Email::fromString(\sprintf('fk_%s@example.com', \uniqid())),
-            passwordHash: PasswordHash::createFromPlain('Pass123!'),
+            passwordHash: TestPasswordHasher::fixtureHash('Pass123!'),
         );
         $this->em->persist($user);
 

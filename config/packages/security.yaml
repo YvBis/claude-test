@@ -26,7 +26,7 @@ security:
     password_hashers:
         App\Domain\User\Entity\User:
             algorithm: bcrypt
-            cost: 13
+            cost: '%password.bcrypt_cost%'
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 
     providers:
