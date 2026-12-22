@@ -127,3 +127,13 @@ parameters:
     search.collections_index: collections
     search.circuit_ttl_seconds: 30
     password.bcrypt_cost: 13
+
+when@test:
+    services:
+        App\Tests\Support\StatementCounter:
+            public: true
+        App\Tests\Support\StatementCounterMiddleware:
+            arguments:
+                $counter: '@App\Tests\Support\StatementCounter'
+            tags:
+                - { name: doctrine.middleware }

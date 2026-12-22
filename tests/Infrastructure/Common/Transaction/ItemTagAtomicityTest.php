@@ -88,7 +88,7 @@ final class ItemTagAtomicityTest extends KernelTestCase
 
         try {
             $this->uow->transactional(function () use ($name): void {
-                $this->tagRepo->getOrCreate(TagName::fromString($name));
+                $this->tagRepo->getOrCreateMany([TagName::fromString($name)]);
                 throw new \RuntimeException('boom');
             });
         } catch (\RuntimeException $e) {
