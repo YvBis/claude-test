@@ -28,27 +28,16 @@ final readonly class TagService
      */
     public function resolveByNames(array $names): array
     {
-        $uniqueNames = [];
+        $tagNames = [];
         foreach ($names as $rawName) {
-            $tagName = TagName::fromString($rawName);
-            $uniqueNames[$tagName->value()] = $tagName;
+            $tagNames[] = TagName::fromString($rawName);
         }
 
-        $seen = [];
-        $result = [];
-        foreach ($uniqueNames as $tagName) {
-            $tag = $this->tagRepository->getOrCreate($tagName);
-
-            $key = $tag->getId()->toBytes();
-            if (isset($seen[$key])) {
-                continue;
-            }
-
-            $seen[$key] = true;
-            $result[] = $tag;
+        if ([] === $tagNames) {
+            return [];
         }
 
-        return $result;
+        return $this->tagRepository->getOrCreateMany($tagNames);
     }
 
     /**

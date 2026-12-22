@@ -93,38 +93,81 @@ final class DoctrineTagRepositoryTest extends KernelTestCase
         $this->assertNull($this->repo->findById($tag->getId()));
     }
 
-    public function testGetOrCreateCreatesNewTag(): void
+    public function testGetOrCreateManyCreatesNewTagsInInputOrder(): void
     {
-        $tag = $this->repo->getOrCreate(TagName::fromString('NewTag'));
+        $tags = $this->repo->getOrCreateMany([
+            TagName::fromString('NewTag'),
+            TagName::fromString('OtherTag'),
+        ]);
 
-        $this->assertSame('NewTag', $tag->getName()->value());
+        $this->assertSame(['NewTag', 'OtherTag'], \array_map(static fn (Tag $tag): string => $tag->getName()->value(), $tags));
         $this->assertSame(1, $this->countByName('NewTag'));
-
+        $this->assertSame(1, $this->countByName('OtherTag'));
         $found = $this->repo->findByName(TagName::fromString('newtag'));
         $this->assertNotNull($found);
-        $this->assertTrue($found->getId()->equals($tag->getId()));
-        $this->assertSame('NewTag', $found->getName()->value());
+        $this->assertTrue($tags[0]->getId()->equals($found->getId()));
     }
 
-    public function testGetOrCreateReturnsExistingTagCaseInsensitive(): void
+    public function testGetOrCreateManyReturnsExistingTagsCaseInsensitive(): void
     {
         $existing = Tag::create(TagName::fromString('Books'));
         $this->repo->save($existing);
         $this->em->flush();
 
-        $resolved = $this->repo->getOrCreate(TagName::fromString('books'));
+        $resolved = $this->repo->getOrCreateMany([TagName::fromString('books')]);
 
-        $this->assertTrue($resolved->getId()->equals($existing->getId()));
-        $this->assertSame('Books', $resolved->getName()->value());
+        $this->assertCount(1, $resolved);
+        $this->assertTrue($resolved[0]->getId()->equals($existing->getId()));
+        $this->assertSame('Books', $resolved[0]->getName()->value());
         $this->assertSame(1, $this->countByName('Books'));
     }
 
-    public function testGetOrCreateTwiceReturnsSameTagWithoutDuplicate(): void
+    public function testGetOrCreateManyDeduplicatesCaseAndAccentVariantsInOneCall(): void
     {
-        $first = $this->repo->getOrCreate(TagName::fromString('RaceTag'));
-        $second = $this->repo->getOrCreate(TagName::fromString('RaceTag'));
+        $resolved = $this->repo->getOrCreateMany([
+            TagName::fromString('Café'),
+            TagName::fromString('cafe'),
+            TagName::fromString('Café'),
+        ]);
 
-        $this->assertTrue($first->getId()->equals($second->getId()));
+        $this->assertCount(1, $resolved);
+        $this->assertSame('Café', $resolved[0]->getName()->value());
+        $this->assertSame(1, (int) $this->em->getConnection()->fetchOne("SELECT COUNT(*) FROM tags WHERE name = 'cafe'"));
+    }
+
+    public function testGetOrCreateManyReturnsEmptyForEmptyInput(): void
+    {
+        $this->assertSame([], $this->repo->getOrCreateMany([]));
+    }
+
+    public function testGetOrCreateManyMergesExistingAndNewInFirstOccurrenceOrder(): void
+    {
+        $existing = Tag::create(TagName::fromString('Books'));
+        $this->repo->save($existing);
+        $this->em->flush();
+
+        $resolved = $this->repo->getOrCreateMany([
+            TagName::fromString('NewAfter'),
+            TagName::fromString('books'),
+            TagName::fromString('NewAfter'),
+            TagName::fromString('FinalNew'),
+        ]);
+
+        $this->assertSame(
+            ['NewAfter', 'Books', 'FinalNew'],
+            \array_map(static fn (Tag $tag): string => $tag->getName()->value(), $resolved),
+        );
+        $this->assertTrue($resolved[1]->getId()->equals($existing->getId()));
+        $this->assertSame(1, $this->countByName('NewAfter'));
+        $this->assertSame(1, $this->countByName('FinalNew'));
+    }
+
+    public function testGetOrCreateManyTwiceReturnsSameTagsWithoutDuplicates(): void
+    {
+        $first = $this->repo->getOrCreateMany([TagName::fromString('RaceTag')]);
+        $second = $this->repo->getOrCreateMany([TagName::fromString('RaceTag')]);
+
+        $this->assertTrue($first[0]->getId()->equals($second[0]->getId()));
         $this->assertSame(1, $this->countByName('RaceTag'));
     }
 }

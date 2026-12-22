@@ -15,7 +15,7 @@ use Symfony\Component\Validator\Constraints\Count;
  *
  * Rationale mirrors ValidationUpperBoundTest: `Count` without `maxMessage`
  * leaks Symfony's default wording into the API `details`, and an unbounded list
- * is a write amplifier (`TagService::resolveByNames` upserts per name). Both are
+ * is a write amplifier (`TagService::resolveByNames` resolves names in one bulk call). Both are
  * contract violations, not style nits, so the rule is enforced by a scanner
  * rather than by review attention.
  *

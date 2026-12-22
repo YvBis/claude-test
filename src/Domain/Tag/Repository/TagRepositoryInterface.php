@@ -33,11 +33,19 @@ interface TagRepositoryInterface
     public function findByName(TagName $name): ?Tag;
 
     /**
-     * Return the existing tag for the given name (case-insensitive) or create it.
-     * Performs an atomic upsert, so concurrent creation of the same tag is safe:
-     * a losing insert becomes a no-op and the already persisted tag is returned.
+     * Resolve existing tags (case-insensitive by DB collation) and create the
+     * missing ones, returning unique tags ordered by the first occurrence in
+     * the input. An empty input returns [] without querying.
+     *
+     * Each create is race-safe (atomic upsert), but the batch as a whole is
+     * not transactional: all-or-nothing semantics require the caller's
+     * transaction (ItemService wraps create/update in transactional()).
+     *
+     * @param list<TagName> $tagNames
+     *
+     * @return list<Tag>
      */
-    public function getOrCreate(TagName $name): Tag;
+    public function getOrCreateMany(array $tagNames): array;
 
     /**
      * Finds tags whose name contains the given term (case-insensitive,

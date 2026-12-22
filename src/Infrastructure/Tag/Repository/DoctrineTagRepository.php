@@ -9,6 +9,8 @@ use App\Domain\Tag\Repository\TagRepositoryInterface;
 use App\Domain\Tag\ValueObject\TagId;
 use App\Domain\Tag\ValueObject\TagName;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\LockMode;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -51,39 +53,134 @@ final class DoctrineTagRepository extends ServiceEntityRepository implements Tag
     }
 
     #[\Override]
-    public function getOrCreate(TagName $name): Tag
+    public function getOrCreateMany(array $tagNames): array
     {
-        $existing = $this->findByName($name);
-        if ($existing instanceof Tag) {
-            return $existing;
+        if ([] === $tagNames) {
+            return [];
         }
 
-        $tag = Tag::create($name);
+        $entries = [];
+        foreach ($tagNames as $ordinal => $tagName) {
+            $entries[] = ['ordinal' => $ordinal, 'name' => $tagName];
+        }
 
-        // Atomic upsert: under a race the losing INSERT becomes a no-op and the
-        // already persisted row wins. InnoDB holds the unique-name lock until
-        // the concurrent transaction commits, so the follow-up SELECT below
-        // always reads the canonical row. No exceptions to juggle here.
-        $this->getEntityManager()->getConnection()->executeStatement(
-            'INSERT INTO tags (id, name, created_at, updated_at)
-             VALUES (:id, :name, :createdAt, :updatedAt)
-             ON DUPLICATE KEY UPDATE id = id',
-            [
-                'id' => $tag->getId()->toBytes(),
-                'name' => $tag->getName()->value(),
-                'createdAt' => $tag->getCreatedAt()->format('Y-m-d H:i:s.u'),
-                'updatedAt' => $tag->getUpdatedAt()->format('Y-m-d H:i:s.u'),
-            ],
-            [
-                'id' => ParameterType::BINARY,
-                'name' => ParameterType::STRING,
-                'createdAt' => ParameterType::STRING,
-                'updatedAt' => ParameterType::STRING,
-            ],
-        );
+        $canonicalIds = $this->mapByName($entries);
+        $missing = [];
+        foreach ($entries as $entry) {
+            if (!isset($canonicalIds[$entry['ordinal']])) {
+                $missing[] = $entry;
+            }
+        }
 
-        return $this->findByName($name)
-            ?? throw new \RuntimeException(\sprintf('Tag "%s" not found after upsert', $name->value()));
+        if ([] !== $missing) {
+            $this->insertMissing($missing);
+            $canonicalIds += $this->mapByName($missing, lock: true);
+        }
+
+        $orderedIds = [];
+        $orderedNames = [];
+        $seen = [];
+        foreach ($entries as $entry) {
+            $id = $canonicalIds[$entry['ordinal']] ?? throw new \RuntimeException(
+                \sprintf('Tag "%s" not found after upsert', $entry['name']->value()),
+            );
+            if (!isset($seen[$id])) {
+                $seen[$id] = true;
+                $orderedIds[] = $id;
+                $orderedNames[$id] = $entry['name']->value();
+            }
+        }
+
+        $tags = $this->hydrateByIds($orderedIds, [] !== $missing);
+        $byId = [];
+        foreach ($tags as $tag) {
+            $byId[$tag->getId()->toBytes()] = $tag;
+        }
+
+        $result = [];
+        foreach ($orderedIds as $id) {
+            $result[] = $byId[$id] ?? throw new \RuntimeException(
+                \sprintf('Tag "%s" disappeared after upsert', $orderedNames[$id]),
+            );
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param list<array{ordinal: int, name: TagName}> $entries
+     *
+     * @return array<int, string> ordinal => canonical binary id
+     */
+    private function mapByName(array $entries, bool $lock = false): array
+    {
+        $selects = [];
+        $params = [];
+        foreach ($entries as $entry) {
+            $selects[] = 'SELECT CAST(? AS UNSIGNED) AS ordinal, CAST(? AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_0900_ai_ci AS name';
+            $params[] = $entry['ordinal'];
+            $params[] = $entry['name']->value();
+        }
+
+        $sql = 'SELECT v.ordinal, t.id FROM ('.\implode(' UNION ALL ', $selects).') v '
+            .'JOIN tags t ON t.name = v.name ORDER BY v.ordinal';
+        if ($lock) {
+            $sql .= ' FOR SHARE';
+        }
+
+        $rows = $this->getEntityManager()->getConnection()->executeQuery($sql, $params)->fetchAllAssociative();
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(int) $row['ordinal']] = (string) $row['id'];
+        }
+
+        return $map;
+    }
+
+    /**
+     * @param list<array{ordinal: int, name: TagName}> $missing
+     */
+    private function insertMissing(array $missing): void
+    {
+        $placeholders = [];
+        $params = [];
+        $types = [];
+        foreach ($missing as $entry) {
+            $tag = Tag::create($entry['name']);
+            $placeholders[] = '(?, ?, ?, ?)';
+            $params[] = $tag->getId()->toBytes();
+            $params[] = $tag->getName()->value();
+            $params[] = $tag->getCreatedAt()->format('Y-m-d H:i:s.u');
+            $params[] = $tag->getUpdatedAt()->format('Y-m-d H:i:s.u');
+            $types[] = ParameterType::BINARY;
+            $types[] = ParameterType::STRING;
+            $types[] = ParameterType::STRING;
+            $types[] = ParameterType::STRING;
+        }
+
+        $sql = 'INSERT INTO tags (id, name, created_at, updated_at) VALUES '
+            .\implode(', ', $placeholders)
+            .' ON DUPLICATE KEY UPDATE id = id';
+        $this->getEntityManager()->getConnection()->executeStatement($sql, $params, $types);
+    }
+
+    /**
+     * @param list<string> $ids
+     *
+     * @return list<Tag>
+     */
+    private function hydrateByIds(array $ids, bool $lock): array
+    {
+        $query = $this->createQueryBuilder('t')
+            ->where('t.id IN (:ids)')
+            ->setParameter('ids', $ids, ArrayParameterType::BINARY)
+            ->getQuery();
+
+        if ($lock && $this->getEntityManager()->getConnection()->isTransactionActive()) {
+            $query->setLockMode(LockMode::PESSIMISTIC_READ);
+        }
+
+        return $query->getResult();
     }
 
     #[\Override]

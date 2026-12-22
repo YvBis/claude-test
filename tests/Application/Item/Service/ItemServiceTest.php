@@ -91,7 +91,7 @@ final class ItemServiceTest extends TestCase
     public function testCreateResolvesAndAddsTags(): void
     {
         $tag = Tag::create(TagName::fromString('Books'));
-        $this->tagRepo->method('getOrCreate')->willReturn($tag);
+        $this->tagRepo->method('getOrCreateMany')->willReturn([$tag]);
 
         $item = $this->service->create(new CreateItemDTO('1984', tags: ['Books']), $this->createCollection());
 
@@ -144,7 +144,7 @@ final class ItemServiceTest extends TestCase
         $tagB = Tag::create(TagName::fromString('Games'));
         $item->addTag($tagA);
 
-        $this->tagRepo->method('getOrCreate')->willReturn($tagB);
+        $this->tagRepo->method('getOrCreateMany')->willReturn([$tagB]);
 
         $this->service->update(new UpdateItemDTO(tags: ['Games']), $item);
 
@@ -159,7 +159,7 @@ final class ItemServiceTest extends TestCase
         $item->addTag(Tag::create(TagName::fromString('Books')));
         $item->addTag(Tag::create(TagName::fromString('Games')));
 
-        $this->tagRepo->expects($this->never())->method('getOrCreate');
+        $this->tagRepo->expects($this->never())->method('getOrCreateMany');
 
         $this->service->update(new UpdateItemDTO(tags: []), $item);
 
@@ -200,8 +200,11 @@ final class ItemServiceTest extends TestCase
     public function testUpdateReindexesWithTheNewTags(): void
     {
         $item = $this->createItem();
-        $this->tagRepo->method('getOrCreate')
-            ->willReturnCallback(static fn (TagName $name): Tag => Tag::create($name));
+        $this->tagRepo->method('getOrCreateMany')
+            ->willReturnCallback(static fn (array $names): array => \array_map(
+                static fn (TagName $name): Tag => Tag::create($name),
+                $names,
+            ));
 
         $this->searchIndexer->expects($this->once())
             ->method('indexItem')
