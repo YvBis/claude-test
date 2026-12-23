@@ -9,7 +9,6 @@ use App\Application\Collection\DTO\UpdateCollectionDTO;
 use App\Application\Collection\Service\CollectionService;
 use App\Application\Common\Transaction\UnitOfWorkInterface;
 use App\Application\Search\CollectionDocument;
-use App\Application\Search\ItemDocument;
 use App\Application\Search\ItemReindexer;
 use App\Application\Search\SearchIndexerInterface;
 use App\Domain\Collection\Entity\Collection;
@@ -78,6 +77,7 @@ final class CollectionServiceTest extends TestCase
         $this->searchIndexer->expects($this->once())->method('indexCollection');
         $this->itemRepository->expects($this->never())->method('findByCollectionId');
         $this->searchIndexer->expects($this->never())->method('indexItem');
+        $this->searchIndexer->expects($this->never())->method('indexItems');
 
         $this->service->update(new UpdateCollectionDTO(description: 'New description'), $collection);
     }
@@ -88,6 +88,8 @@ final class CollectionServiceTest extends TestCase
 
         $this->searchIndexer->expects($this->once())->method('indexCollection');
         $this->itemRepository->expects($this->never())->method('findByCollectionId');
+        $this->searchIndexer->expects($this->never())->method('indexItem');
+        $this->searchIndexer->expects($this->never())->method('indexItems');
 
         $this->service->update(new UpdateCollectionDTO(name: 'Old Name'), $collection);
     }
@@ -98,6 +100,8 @@ final class CollectionServiceTest extends TestCase
 
         $this->searchIndexer->expects($this->once())->method('indexCollection');
         $this->itemRepository->expects($this->never())->method('findByCollectionId');
+        $this->searchIndexer->expects($this->never())->method('indexItem');
+        $this->searchIndexer->expects($this->never())->method('indexItems');
 
         // '' normalizes to null in the DTO: no name change at all.
         $this->service->update(new UpdateCollectionDTO(name: '   '), $collection);
@@ -118,14 +122,15 @@ final class CollectionServiceTest extends TestCase
             ->willReturnCallback(static function () use (&$calls): void {
                 $calls[] = 'indexCollection';
             });
-        $this->searchIndexer->method('indexItem')
+        $this->searchIndexer->expects($this->never())->method('indexItem');
+        $this->searchIndexer->method('indexItems')
             ->willReturnCallback(static function () use (&$calls): void {
-                $calls[] = 'indexItem';
+                $calls[] = 'indexItems';
             });
 
         $this->service->update(new UpdateCollectionDTO(name: 'New Name'), $collection);
 
-        $this->assertSame(['indexCollection', 'indexItem'], $calls);
+        $this->assertSame(['indexCollection', 'indexItems'], $calls);
     }
 
     public function testFannedDocumentCarriesTheNewCollectionName(): void
@@ -135,9 +140,11 @@ final class CollectionServiceTest extends TestCase
         $this->itemRepository->method('findByCollectionId')->willReturn([$item], []);
 
         $seen = [];
-        $this->searchIndexer->method('indexItem')
-            ->willReturnCallback(static function (ItemDocument $d) use (&$seen): void {
-                $seen[] = $d;
+        $this->searchIndexer->method('indexItems')
+            ->willReturnCallback(static function (array $documents) use (&$seen): void {
+                foreach ($documents as $document) {
+                    $seen[] = $document;
+                }
             });
 
         $this->service->update(new UpdateCollectionDTO(name: 'New Name'), $collection);
@@ -152,7 +159,7 @@ final class CollectionServiceTest extends TestCase
         $item = \App\Domain\Item\Entity\Item::create($collection, 'Fan');
         $this->itemRepository->method('findByCollectionId')->willReturn([$item], []);
 
-        $this->searchIndexer->expects($this->once())->method('indexItem');
+        $this->searchIndexer->expects($this->once())->method('indexItems');
 
         $this->service->update(new UpdateCollectionDTO(name: 'Old Name'), $collection);
     }
@@ -162,6 +169,7 @@ final class CollectionServiceTest extends TestCase
         $this->unitOfWork->method('flush')->willThrowException(new \RuntimeException('flush failed'));
         // Every port method must stay silent on all three paths.
         $this->searchIndexer->expects($this->never())->method('indexItem');
+        $this->searchIndexer->expects($this->never())->method('indexItems');
         $this->searchIndexer->expects($this->never())->method('removeItem');
         $this->searchIndexer->expects($this->never())->method('removeItems');
         $this->searchIndexer->expects($this->never())->method('indexCollection');

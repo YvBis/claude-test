@@ -70,6 +70,23 @@ final class MeilisearchEngineAcceptanceTest extends EngineBackedSearchTestCase
         );
     }
 
+    public function testBulkIndexRoundtripThroughTheAdapter(): void
+    {
+        $documents = [];
+        for ($i = 0; $i < 3; ++$i) {
+            $documents[] = ItemDocument::fromEntity($this->createItem());
+        }
+
+        $this->adapter->indexItems($documents);
+
+        foreach ($documents as $document) {
+            self::assertEquals(
+                $document->toArray(),
+                $this->waitForDocument($this->itemsIndex, $document->id),
+            );
+        }
+    }
+
     public function testCollectionDocumentRoundtripThroughTheAdapter(): void
     {
         $collection = Collection::create(

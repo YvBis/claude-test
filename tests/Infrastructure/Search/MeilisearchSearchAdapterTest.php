@@ -120,6 +120,47 @@ final class MeilisearchSearchAdapterTest extends TestCase
         self::assertSame([$document->toArray()], \json_decode($this->requests[0]['body'], true, flags: JSON_THROW_ON_ERROR));
     }
 
+    public function testIndexItemsPostsAllDocumentsInOneRequest(): void
+    {
+        $first = $this->itemDocument();
+        $second = new ItemDocument(
+            id: 'item-id-2',
+            name: 'Halo 4',
+            tags: [],
+            collectionId: 'collection-id',
+            collectionName: 'Backlog',
+            ownerId: 'owner-id',
+        );
+
+        $this->createAdapter()->indexItems([$first, $second]);
+
+        self::assertCount(1, $this->requests);
+        self::assertSame('POST', $this->requests[0]['method']);
+        self::assertStringContainsString('/indexes/items/documents', $this->requests[0]['url']);
+        self::assertSame(
+            [$first->toArray(), $second->toArray()],
+            \json_decode($this->requests[0]['body'], true, flags: JSON_THROW_ON_ERROR),
+        );
+    }
+
+    public function testIndexItemsWithAnEmptyListMakesNoRequest(): void
+    {
+        $this->createAdapter()->indexItems([]);
+
+        self::assertCount(0, $this->requests, 'An empty list must not reach the engine.');
+    }
+
+    public function testIndexItemsSwallowsAnEngineErrorOnce(): void
+    {
+        $this->createAdapter(override: static fn (): MockResponse => new MockResponse(
+            '{"message":"boom","code":"internal","type":"internal"}',
+            ['http_code' => 500, 'response_headers' => ['Content-Type: application/json']],
+        ))->indexItems([$this->itemDocument(), $this->itemDocument()]);
+
+        self::assertCount(1, $this->requests);
+        self::assertCount(1, $this->logger->logs, 'A bulk failure is logged once per call, not per document.');
+    }
+
     public function testRemoveItemDeletesByDocumentId(): void
     {
         $id = ItemId::generate();
