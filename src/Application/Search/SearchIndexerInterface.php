@@ -29,6 +29,16 @@ interface SearchIndexerInterface
 {
     public function indexItem(ItemDocument $document): void;
 
+    /**
+     * Indexes many item documents in one engine call — a rename fan-out or a
+     * reindex page would otherwise cost one HTTP request per item. An empty
+     * list indexes nothing and is not an error, for the same reason as
+     * {@see self::removeItems()}.
+     *
+     * @param list<ItemDocument> $documents
+     */
+    public function indexItems(array $documents): void;
+
     public function removeItem(ItemId $id): void;
 
     /**

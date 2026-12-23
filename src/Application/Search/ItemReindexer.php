@@ -75,10 +75,13 @@ final readonly class ItemReindexer
         $offset = 0;
 
         while ([] !== ($items = $fetchPage($batchSize, $offset))) {
+            $documents = [];
             foreach ($items as $item) {
-                $this->searchIndexer->indexItem(ItemDocument::fromEntity($item));
-                ++$count;
+                $documents[] = ItemDocument::fromEntity($item);
             }
+
+            $this->searchIndexer->indexItems($documents);
+            $count += \count($documents);
 
             $this->unitOfWork->clear();
             $offset += $batchSize;

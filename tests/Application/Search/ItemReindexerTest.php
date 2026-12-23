@@ -29,7 +29,7 @@ final class ItemReindexerTest extends TestCase
         return Item::create($collection, $name);
     }
 
-    public function testWalksEveryPageIndexesEachItemAndClearsBetweenPages(): void
+    public function testWalksEveryPageIndexesEachPageInOneBulkAndClearsBetweenPages(): void
     {
         $pages = [
             [$this->createItem('a'), $this->createItem('b')],
@@ -54,10 +54,14 @@ final class ItemReindexerTest extends TestCase
             });
 
         $indexer = $this->createMock(SearchIndexerInterface::class);
-        $indexer->expects($this->exactly(3))
-            ->method('indexItem')
-            ->willReturnCallback(static function (ItemDocument $document) use (&$events): void {
-                $events[] = $document->name;
+        $indexer->expects($this->never())->method('indexItem');
+        $indexer->expects($this->exactly(2))
+            ->method('indexItems')
+            ->willReturnCallback(static function (array $documents) use (&$events): void {
+                $events[] = 'indexItems:'.\implode(',', \array_map(
+                    static fn (ItemDocument $document): string => $document->name,
+                    $documents,
+                ));
             });
 
         $count = (new ItemReindexer($repository, $unitOfWork, $indexer))->reindexAll(2);
@@ -65,7 +69,7 @@ final class ItemReindexerTest extends TestCase
         self::assertSame(3, $count);
         // Documents are built before clear(): reading an entity after the
         // identity map is cleared would hit a detached lazy proxy.
-        self::assertSame(['a', 'b', 'clear', 'c', 'clear'], $events);
+        self::assertSame(['indexItems:a,b', 'clear', 'indexItems:c', 'clear'], $events);
     }
 
     public function testEmptyRepositoryIndexesNothing(): void
@@ -76,6 +80,7 @@ final class ItemReindexerTest extends TestCase
         $unitOfWork->expects($this->never())->method('clear');
         $indexer = $this->createMock(SearchIndexerInterface::class);
         $indexer->expects($this->never())->method('indexItem');
+        $indexer->expects($this->never())->method('indexItems');
 
         self::assertSame(0, (new ItemReindexer($repository, $unitOfWork, $indexer))->reindexAll());
     }
@@ -122,17 +127,21 @@ final class ItemReindexerTest extends TestCase
             });
 
         $indexer = $this->createMock(SearchIndexerInterface::class);
+        $indexer->expects($this->never())->method('indexItem');
         $indexer->expects($this->once())
-            ->method('indexItem')
-            ->willReturnCallback(static function (ItemDocument $document) use (&$events): void {
-                $events[] = $document->name;
+            ->method('indexItems')
+            ->willReturnCallback(static function (array $documents) use (&$events): void {
+                $events[] = 'indexItems:'.\implode(',', \array_map(
+                    static fn (ItemDocument $document): string => $document->name,
+                    $documents,
+                ));
             });
 
         $count = (new ItemReindexer($repository, $unitOfWork, $indexer))
             ->reindexCollection($collectionId, 1);
 
         self::assertSame(1, $count);
-        self::assertSame(['a', 'clear'], $events);
+        self::assertSame(['indexItems:a', 'clear'], $events);
         self::assertFalse($collectionId->equals($otherId));
     }
 

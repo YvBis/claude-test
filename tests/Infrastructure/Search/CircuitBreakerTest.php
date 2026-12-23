@@ -46,6 +46,17 @@ final class CircuitBreakerTest extends TestCase
         );
     }
 
+    public function testBulkIndexIsGuardedAsOneWrite(): void
+    {
+        $adapter = $this->adapter($this->deadEngine(), $this->breaker($this->clockAt(self::ORIGIN)));
+
+        $adapter->indexItems([$this->itemDocument(), $this->itemDocument()]);
+        self::assertSame(1, $this->requests, 'one bulk write is one guarded engine call');
+
+        $adapter->indexItems([$this->itemDocument()]);
+        self::assertSame(1, $this->requests, 'the second bulk write is skipped inside the TTL');
+    }
+
     public function testWriteIsAttemptedAgainAfterTheTtlElapsed(): void
     {
         $adapter = $this->adapter($this->deadEngine(), $this->breaker($this->clockAt(self::ORIGIN)));

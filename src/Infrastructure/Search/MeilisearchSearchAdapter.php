@@ -65,6 +65,18 @@ final readonly class MeilisearchSearchAdapter implements SearchIndexerInterface,
         $this->write(fn () => $this->client->index($this->itemsIndex)->addDocuments([$document->toArray()], 'id'));
     }
 
+    /** Indexes many item documents in one engine call; an empty list is a no-op. */
+    public function indexItems(array $documents): void
+    {
+        if ([] === $documents) {
+            return;
+        }
+
+        $payload = \array_map(static fn (ItemDocument $document): array => $document->toArray(), $documents);
+
+        $this->write(fn () => $this->client->index($this->itemsIndex)->addDocuments($payload, 'id'));
+    }
+
     public function removeItem(ItemId $id): void
     {
         $this->write(fn () => $this->client->index($this->itemsIndex)->deleteDocument($id->toString()));
