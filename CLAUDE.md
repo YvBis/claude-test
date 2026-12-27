@@ -390,7 +390,7 @@ docker compose exec app composer openapi:generate
 - **Репозитории**: интерфейс в Domain, реализация в Infrastructure
 - **Маркеры слоёв**: `DomainMarker`, `ApplicationMarker`, `InfrastructureMarker`
 - **UUID**: бинарный формат через `UuidBinaryValue`
-- **Тесты**: PHPUnit 11.5, DAMA\DoctrineTestBundle для изоляции БД
+- **Тесты**: PHPUnit 12.5, DAMA\DoctrineTestBundle для изоляции БД
 
 ### Текущий статус (обновлять при изменениях)
 
@@ -399,6 +399,8 @@ docker compose exec app composer openapi:generate
 - **Этап 3 (Коллекция)**: ✅ завершён
 - **Этап 4 (Айтем)**: ✅ завершён (4.1–4.7)
 - **Этап 5 (Социальное)**: ✅ завершён (весь бэклог и мини-этап 5A закрыты; `review-8` вне очереди — только по триггеру, порог измерен 2026-10-05). Гейт этапа 6 снят 2026-10-05 (задача `6.0`): `symfony/redis-messenger` остаётся как есть, async не выбран, `ADR/0001-search-engine.md`
-- **Этап 6 (Поиск)**: ✅ завершён (6.0–6.7: ADR, клиент, документы/порты, движок в CI, sync айтемов и коллекций, эндпоинты, breaker + закрытие; smoke 9/9; `review-9` вне скоупа)
+- **Этап 6 (Поиск)**: ✅ завершён (6.0–6.7: ADR, клиент, документы/порты, движок в CI, sync айтемов и коллекций, эндпоинты, breaker + закрытие; smoke 9/9; `review-9` закрыт 2026-10-20 — контроль дрейфа образа + бамп v1.55)
 - **Этап 7 (Админ)**: ✅ завершён — 7.1–7.7 (список пользователей, блок/разблок/удаление, создание, роль, айтемы чужого владельца, аудит-список лайков/комментариев, юнит-тесты)
-- **Этап 8 (Тестирование и полировка)**: ✅ завершён — 8.1–8.8 (E2E Bruno + job, smoke-сабсет, послойный гейт покрытия, Infection с diff-scoped job, guard полноты OpenAPI, guard'ы безопасности + единый источник ограничений, TCP-healthcheck БД, закрытие этапа). Smoke закрытия: 12/12 journeys + 5/5 smoke; периодический review — `AssumptionLog.md`, находки `review-13`…`review-17`
+- **Этап 8 (Тестирование и полировка)**: ✅ завершён — 8.1–8.8 (E2E Bruno + job, smoke-сабсет, послойный гейт покрытия, Infection с diff-scoped job, guard полноты OpenAPI, guard'ы безопасности + единый источник ограничений, TCP-healthcheck БД, закрытие этапа). Smoke закрытия: 12/12 journeys + 5/5 smoke; периодический review — `AssumptionLog.md`, находки `review-13`…`review-19`
+- **Этап 9 (Демо-данные)**: ✅ завершён — 9.1–9.5 (Foundry-стек, фабрики, DemoStory с золотым отпечатком, `app:seed:demo`, доки + CI-smoke); периодический review — `AssumptionLog.md`
+- **Этап 10 (Подготовка к проду)**: ✅ завершён — 30/30 (аудит-исправления 10.1–10.29: гонки/уникальность, PATCH/валидация, bulk-операции тегов и переименования, порты password/JWT, last-admin, миграционный baseline, security-бюмпы и Dependabot; fwd-38 остаётся `triggered` до PHP 8.4); периодический review — `AssumptionLog.md`

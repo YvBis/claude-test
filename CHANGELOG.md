@@ -19,14 +19,14 @@
 - **Last-admin TOCTOU** (10.6): `UserService::update/deleteUser` в транзакции, цель и счёт админов читаются `FOR UPDATE`; параллельное снятие двух админов больше не оставляет ноль.
 - **Bulk-удаление индекса** (10.9): удаление коллекции/пользователя чистит документы одним `deleteDocuments`, а не по одному.
 - **Гостевые чтения** (10.10): матрица публичных маршрутов приведена в соответствие с `security.yaml`; дока в контроллерах больше не обещает 401 там, где гость получает 200.
-- **Аудит-полировка** (10.15): выдуманный лимит «100 полей» убран, `exclude` для сущностей, точные сообщения `ItemSlotDTO`, README про MySQL 8.0.
+- **Аудит-полировка** (10.15): выдуманный лимит «100 полей» убран, `exclude` для сущностей, точные сообщения `ItemSlotDTO`, README про MySQL.
 - **MySQL 8.4 LTS** (10.23): образ, `server_version: '8.4.0'`, DSN и README переведены на LTS; трёхчастный пин — потому что `version_compare('8.4','8.4.0')` оставил бы платформу 8.0. Гард `MySqlVersionConfigTest`.
 - **Lexik за портом** (10.11): `TokenIssuerInterface`/`LexikTokenIssuer`, TTL из `%lexik_jwt_authentication.token_ttl%`; `src/Application` больше не импортирует вендоров, кроме Validator (allowlist-гард).
 - **Identity guard** (10.12): `getUserOrThrow()` + ветка голого 401 в subscriber'е; 17 копий `instanceof`/`unauthorized()` убраны, `OwnerAccess::ownerIdOf` — единственная конверсия в `OwnerId`.
 - **Сквош миграций** (10.1): четыре файла сведены в один baseline, три индекса (7.6a/7.6b/10.6) вписаны в `CREATE TABLE`; эквивалентность доказана двумя scratch-БД (`Compare-Object` — 0 расхождений, 9 FK и 26 индексов с обеих сторон), red-proof — снятый ручной FK красит `OwnerCascadeDeletionTest`.
 
 ### Инфраструктура
-- **Symfony 7.4.24** двумя волнами (10.17: 7.4.20→7.4.23, 10.21: →7.4.24) и **Twig 3.31.1** (10.20) — security-бюмпы lock-only, `composer audit` чист.
+- **Symfony 7.4.27** тремя волнами (10.17: 7.4.20→7.4.23, 10.21: →7.4.24, 10.26: →7.4.27) и **Twig 3.32.1** (10.20: 3.29→3.31.1, 10.28: →3.32.1) — security-бюмпы lock-only, `composer audit` чист.
 - **bcrypt cost 13 в тестах** (10.13): `when@test`-переопределение удалено, порядок `password_hashers` закреплён гардом; измерено — ускорения нет, поэтому правило осталось только как контракт.
 - **Fail-closed поиск** (10.14): битый документ индекса даёт 500, а не пустые поля; `InvalidSearchDocumentException` с именем поля.
 - **NIM-фолбэк ревью** (10.18/10.19): мёртвая модель заменена на `nvidia/nemotron-3-ultra-550b-a55b`, выбранной замером `scripts/probe-nim-models.sh` (3/3, 12.9–21.4 с на review-масштабе).
@@ -34,7 +34,7 @@
 - **Guard'ы**: `SchemaIndexDriftTest` (10.7, дрейф индексов + инертные `indexes:`), `MySqlVersionConfigTest`, `ApplicationLayerImportTest`, `ControllerAuthGuardTest`, `LiteralBoundRuleTest` (review-16), `MultibyteLengthGuardTest`.
 
 ### Известные ограничения
-- Разбор аудита review.md оставил `fwd-35`…`fwd-38` в бэклоге (пагинация просмотров, password-hasher порт, grouped security-bumps, Doctrine-proxy флаг).
+- Бэклог: `fwd-38` (Doctrine-proxy флаг) остаётся `triggered` (триггер — PHP 8.4); `fwd-35`/`fwd-36`/`fwd-37` закрыты как 10.29/10.27/10.24.
 - Старый 8.0-том не совместим с образом 8.4; in-place апгрейд не испытывался, локальный том сносится (данные регенерируются сидом).
 
 ## Этап 9 — демо-данные для фронтенда (завершён 2026-10-27; CI-smoke login → коллекций ≥1 → айтемов ≥1)
