@@ -1,8 +1,9 @@
 # Changelog
 
-## Этап 10 — аудит-исправления (закрыт 2026-12-08, переоткрыт санкцией 2026-12-10 под Dependabot и 2026-12-21 под 10.16 и Twig; 30/30, итого 90/90)
+## Этап 10 — аудит-исправления (закрыт 2026-12-08, переоткрыт санкцией 2026-12-10 под Dependabot, 2026-12-21 под 10.16 и Twig и 2026-12-28 под 10.30 HTML5; 31/31, итого 91/91)
 
 ### Исправления
+- **Security-бамп `masterminds/html5` 2.14.0** (10.30): lock-only после волны 2026-12-28 (PKSA-6wck-thwd-6py1 / GHSA-qx53-78cf-2vg2, `<=2.13.0`), транзитивно через `symfony/dom-crawler`; оба в `packages-dev` (dev/CI-контур); `composer.json` не тронут, `Dependency Audit` снова зелёный.
 - **Bulk-индексация fan-out** (10.29, поднята из fwd-35 по гейту 2026-12-23): `SearchIndexerInterface::indexItems(list<ItemDocument>)` — пустой список no-op; адаптер `MeilisearchSearchAdapter::indexItems` отправляет N документов одним `addDocuments()` в одном `write()` (fail-open/breaker — на страницу); `ItemReindexer::walk` собирает документы страницы до `clear()` и шлёт один `indexItems()` на страницу (1000 айтемов = 10 HTTP вместо 1000; rename-замер: медиана 10345 мс против baseline 598 мс); ≤100 stale на упавший enqueue, при outage breaker пропускает остальные страницы до TTL (как и старый per-item цикл) — чинится `search:reindex`.
 - **Bulk get-or-create тегов** (10.16, поднята из `[future]` по гейту 2026-12-21): `TagRepositoryInterface::getOrCreateMany(list<TagName>)` — ordinal-маппинг по коллации БД, multi-row `INSERT … ON DUPLICATE KEY UPDATE`, locking re-read/гидратация против REPEATABLE READ; `TagService::resolveByNames` — один bulk-вызов (20 существующих = 2 statements, 20 новых = 4 вместо 60); `getOrCreate` удалён; дедлок-остаток (1213) на вызывающем с ретраем.
 - **Security-бамп Twig `3.32.1`** (10.28): lock-only `composer update twig/twig twig/intl-extra --with-dependencies` после внешней волны 4 advisories 2026-12-21 (`<3.32.1`); `twig/twig v3.32.1`, `twig/intl-extra v3.32.0`, `composer.json` не тронут, `Dependency Audit` снова зелёный.
