@@ -85,7 +85,7 @@ final class SearchController extends AbstractApiController
         parameters: [
             new OA\Parameter(name: 'q', in: 'query', required: true, description: 'Non-empty search query', schema: new OA\Schema(type: 'string')),
             new OA\Parameter(name: 'owner', in: 'query', required: false, description: 'Owner uuid or "me" for the authenticated user; omitted = global', schema: new OA\Schema(type: 'string')),
-            new OA\Parameter(name: 'theme', in: 'query', required: false, description: 'Restrict to one theme (Books, Games, Movies, Drinks)', schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'theme', in: 'query', required: false, description: 'Restrict to one theme (books, games, movies, drinks; canon lowercase, case-insensitive)', schema: new OA\Schema(type: 'string', enum: ['books', 'games', 'movies', 'drinks'])),
             new OA\Parameter(name: 'limit', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: self::DEFAULT_LIMIT, minimum: self::MIN_LIMIT, maximum: self::MAX_LIMIT)),
             new OA\Parameter(name: 'offset', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: self::DEFAULT_OFFSET, minimum: self::DEFAULT_OFFSET)),
         ],
