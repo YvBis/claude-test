@@ -1,0 +1,10 @@
+{
+  "strictness": 2,
+  "effort": "base",
+  "autoReview": ["open", "push", "rebase"],
+  "triggerOnDrafts": false,
+  "statusCheck": true,
+  "statusCommentsEnabled": true,
+  "excludeAuthors": [],
+  "instructions": "This is a Symfony 7.4 / PHP 8.3 REST API following Clean Architecture (Domain / Application / Infrastructure). Follow CLAUDE.md and ARCHITECTURE.md. Review only demonstrated defects and concrete regressions; do not suggest adding explanatory comments inside src/ method bodies (class docblocks are fine). Verify framework/vendor behavior against vendor/ or docs rather than memory. For security claims cite code paths. Do not modify files; comments and suggestions only. OpenRabbit Review remains the required check during this pilot; Greptile is informational until the pilot decision."
+}
