@@ -188,13 +188,23 @@ final class ItemController extends AbstractApiController
                         property: 'slots',
                         type: 'array',
                         maxItems: SlotLimits::MAX_SLOTS_PER_ITEM,
-                        description: 'Filled slots as {type, slot, value}',
+                        required: ['type', 'slot', 'value'],
+                        description: 'Slots to set; value null or omitted leaves the slot empty',
                         items: new OA\Items(
                             type: 'object',
+                            required: ['type', 'slot', 'value'],
                             properties: [
                                 new OA\Property(property: 'type', type: 'string', enum: ['text', 'number', 'date', 'bool']),
                                 new OA\Property(property: 'slot', type: 'integer', minimum: SlotLimits::MIN_SLOT, maximum: SlotLimits::MAX_SLOTS_PER_TYPE),
-                                new OA\Property(property: 'value', type: 'string'),
+                                new OA\Property(
+                                    property: 'value',
+                                    anyOf: [
+                                        new OA\Schema(type: 'string', nullable: true),
+                                        new OA\Schema(type: 'number', nullable: true),
+                                        new OA\Schema(type: 'boolean', nullable: true),
+                                    ],
+                                    description: 'Must match slot type: number -> JSON number, bool -> JSON boolean, date -> ISO-8601 string, text -> string; null leaves the slot empty',
+                                ),
                             ],
                         ),
                     ),
@@ -262,7 +272,29 @@ final class ItemController extends AbstractApiController
                 properties: [
                     new OA\Property(property: 'name', type: 'string', maxLength: Item::MAX_NAME_LENGTH, example: 'Nineteen Eighty-Four'),
                     new OA\Property(property: 'tags', type: 'array', maxItems: Item::MAX_TAGS_PER_ITEM, items: new OA\Items(type: 'string')),
-                    new OA\Property(property: 'slots', type: 'array', maxItems: SlotLimits::MAX_SLOTS_PER_ITEM, items: new OA\Items(type: 'object')),
+                    new OA\Property(
+                        property: 'slots',
+                        type: 'array',
+                        maxItems: SlotLimits::MAX_SLOTS_PER_ITEM,
+                        description: 'Slots to merge; value null or omitted clears the slot',
+                        items: new OA\Items(
+                            type: 'object',
+                            required: ['type', 'slot', 'value'],
+                            properties: [
+                                new OA\Property(property: 'type', type: 'string', enum: ['text', 'number', 'date', 'bool']),
+                                new OA\Property(property: 'slot', type: 'integer', minimum: SlotLimits::MIN_SLOT, maximum: SlotLimits::MAX_SLOTS_PER_TYPE),
+                                new OA\Property(
+                                    property: 'value',
+                                    anyOf: [
+                                        new OA\Schema(type: 'string', nullable: true),
+                                        new OA\Schema(type: 'number', nullable: true),
+                                        new OA\Schema(type: 'boolean', nullable: true),
+                                    ],
+                                    description: 'Must match slot type: number -> JSON number, bool -> JSON boolean, date -> ISO-8601 string, text -> string; null clears the slot',
+                                ),
+                            ],
+                        ),
+                    ),
                 ],
                 type: 'object',
             ),

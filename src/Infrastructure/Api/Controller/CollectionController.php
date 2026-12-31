@@ -39,8 +39,8 @@ final class CollectionController extends AbstractApiController
                 properties: [
                     new OA\Property(property: 'name', type: 'string', minLength: CollectionName::MIN_NAME_LENGTH, maxLength: CollectionName::MAX_NAME_LENGTH, example: 'My Book Collection'),
                     new OA\Property(property: 'theme', type: 'string', enum: ['books', 'games', 'movies', 'drinks'], example: 'books'),
-                    new OA\Property(property: 'description', type: 'string', maxLength: Collection::MAX_DESCRIPTION_LENGTH, example: 'A collection of my favorite books'),
-                    new OA\Property(property: 'image', type: 'string', maxLength: Collection::MAX_IMAGE_LENGTH, example: 'https://example.com/cover.jpg'),
+                    new OA\Property(property: 'description', type: 'string', nullable: true, maxLength: Collection::MAX_DESCRIPTION_LENGTH, example: 'A collection of my favorite books'),
+                    new OA\Property(property: 'image', type: 'string', nullable: true, maxLength: Collection::MAX_IMAGE_LENGTH, example: 'https://example.com/cover.jpg'),
                 ],
                 type: 'object'
             )
@@ -55,14 +55,14 @@ final class CollectionController extends AbstractApiController
                     properties: [
                         new OA\Property(property: 'id', type: 'string', format: 'uuid', example: '018f0a1b-2c3d-4e5f-6789-0123456789ab'),
                         new OA\Property(property: 'name', type: 'string', example: 'My Book Collection'),
-                        new OA\Property(property: 'theme', type: 'string', example: 'books'),
-                        new OA\Property(property: 'description', type: 'string', example: 'A collection of my favorite books'),
-                        new OA\Property(property: 'image', type: 'string', example: 'https://example.com/cover.jpg'),
+                        new OA\Property(property: 'theme', type: 'string', enum: ['books', 'games', 'movies', 'drinks'], example: 'books'),
+                        new OA\Property(property: 'description', type: 'string', nullable: true, example: 'A collection of my favorite books'),
+                        new OA\Property(property: 'image', type: 'string', nullable: true, example: 'https://example.com/cover.jpg'),
                         new OA\Property(property: 'owner_id', type: 'string', format: 'uuid', example: '018f0a1b-2c3d-4e5f-6789-0123456789ab'),
                         new OA\Property(property: 'created_at', type: 'string', format: 'date-time', example: '2026-07-17T12:00:00Z'),
                         new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', example: '2026-07-17T12:00:00Z'),
                     ],
-                    required: ['id', 'name', 'theme', 'owner_id', 'created_at', 'updated_at']
+                    required: ['id', 'name', 'theme', 'description', 'image', 'owner_id', 'created_at', 'updated_at']
                 )
             ),
             new OA\Response(response: 400, description: 'Bad request (malformed body)', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
@@ -124,14 +124,14 @@ final class CollectionController extends AbstractApiController
                     properties: [
                         new OA\Property(property: 'id', type: 'string', format: 'uuid', example: '018f0a1b-2c3d-4e5f-6789-0123456789ab'),
                         new OA\Property(property: 'name', type: 'string', example: 'My Book Collection'),
-                        new OA\Property(property: 'theme', type: 'string', example: 'books'),
-                        new OA\Property(property: 'description', type: 'string', example: 'A collection of my favorite books'),
-                        new OA\Property(property: 'image', type: 'string', example: 'https://example.com/cover.jpg'),
+                        new OA\Property(property: 'theme', type: 'string', enum: ['books', 'games', 'movies', 'drinks'], example: 'books'),
+                        new OA\Property(property: 'description', type: 'string', nullable: true, example: 'A collection of my favorite books'),
+                        new OA\Property(property: 'image', type: 'string', nullable: true, example: 'https://example.com/cover.jpg'),
                         new OA\Property(property: 'owner_id', type: 'string', format: 'uuid', example: '018f0a1b-2c3d-4e5f-6789-0123456789ab'),
                         new OA\Property(property: 'created_at', type: 'string', format: 'date-time', example: '2026-07-17T12:00:00Z'),
                         new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', example: '2026-07-17T12:00:00Z'),
                     ],
-                    required: ['id', 'name', 'theme', 'owner_id', 'created_at', 'updated_at']
+                    required: ['id', 'name', 'theme', 'description', 'image', 'owner_id', 'created_at', 'updated_at']
                 )
             ),
             new OA\Response(response: 404, description: 'Collection not found', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
@@ -190,13 +190,14 @@ final class CollectionController extends AbstractApiController
                         properties: [
                             new OA\Property(property: 'id', type: 'string', format: 'uuid', example: '018f0a1b-2c3d-4e5f-6789-0123456789ab'),
                             new OA\Property(property: 'name', type: 'string', example: 'My Book Collection'),
-                            new OA\Property(property: 'theme', type: 'string', example: 'books'),
-                            new OA\Property(property: 'description', type: 'string', example: 'A collection of my favorite books'),
-                            new OA\Property(property: 'image', type: 'string', example: 'https://example.com/cover.jpg'),
+                            new OA\Property(property: 'theme', type: 'string', enum: ['books', 'games', 'movies', 'drinks'], example: 'books'),
+                            new OA\Property(property: 'description', type: 'string', nullable: true, example: 'A collection of my favorite books'),
+                            new OA\Property(property: 'image', type: 'string', nullable: true, example: 'https://example.com/cover.jpg'),
                             new OA\Property(property: 'owner_id', type: 'string', format: 'uuid', example: '018f0a1b-2c3d-4e5f-6789-0123456789ab'),
                             new OA\Property(property: 'created_at', type: 'string', format: 'date-time', example: '2026-07-17T12:00:00Z'),
                             new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', example: '2026-07-17T12:00:00Z'),
-                        ]
+                        ],
+                        required: ['id', 'name', 'theme', 'description', 'image', 'owner_id', 'created_at', 'updated_at']
                     )
                 )
             ),
@@ -284,14 +285,14 @@ final class CollectionController extends AbstractApiController
                     properties: [
                         new OA\Property(property: 'id', type: 'string', format: 'uuid', example: '018f0a1b-2c3d-4e5f-6789-0123456789ab'),
                         new OA\Property(property: 'name', type: 'string', example: 'My Updated Book Collection'),
-                        new OA\Property(property: 'theme', type: 'string', example: 'books'),
+                        new OA\Property(property: 'theme', type: 'string', enum: ['books', 'games', 'movies', 'drinks'], example: 'books'),
                         new OA\Property(property: 'description', type: 'string', nullable: true, example: 'An updated description'),
                         new OA\Property(property: 'image', type: 'string', nullable: true, example: 'https://example.com/new-cover.jpg'),
                         new OA\Property(property: 'owner_id', type: 'string', format: 'uuid', example: '018f0a1b-2c3d-4e5f-6789-0123456789ab'),
                         new OA\Property(property: 'created_at', type: 'string', format: 'date-time', example: '2026-07-17T12:00:00Z'),
                         new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', example: '2026-07-17T12:00:00Z'),
                     ],
-                    required: ['id', 'name', 'theme', 'owner_id', 'created_at', 'updated_at']
+                    required: ['id', 'name', 'theme', 'description', 'image', 'owner_id', 'created_at', 'updated_at']
                 )
             ),
             new OA\Response(response: 400, description: 'Bad request (malformed body)', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
