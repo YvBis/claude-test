@@ -95,7 +95,7 @@ final class LikeController extends AbstractApiController
         path: '/api/items/{itemId}/likes',
         security: [['Bearer' => []], []],
         summary: 'List likes of an item',
-        description: 'Returns a paginated list of likes of an item, newest first. Guests may read it; likes carry the owner id and display name.',
+        description: 'Returns a paginated list of likes of an item, oldest first. Guests may read it; likes carry the owner id and display name.',
         parameters: [
             new OA\Parameter(name: 'itemId', in: 'path', required: true, schema: new OA\Schema(type: 'string')),
             new OA\Parameter(name: 'limit', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: self::DEFAULT_LIMIT, minimum: self::MIN_LIMIT, maximum: self::MAX_LIMIT)),

@@ -7,12 +7,12 @@ TaskFlow — это REST API для управления личными колл
 
 - Регистрация и аутентификация пользователей (JWT)
 - Управление коллекциями (создание, редактирование, просмотр)
-- Управление элементами коллекций (айтемами) с динамическими полями
+- Управление элементами коллекций (айтемами) с фиксированными типизированными слотами (12 пар text/number/date/bool × 1..3)
 - Тегирование элементов
 - Лайки и комментарии к элементам
 - Административные возможности (управление пользователями, коллекциями и элементами)
 - Полнотекстовый поиск (Meilisearch)
-- Документация API (OpenAPI/Swagger)
+- Документация API (OpenAPI / Stoplight UI только в dev)
 - Unit тесты для ключевых сценариев
 - CI/CD с проверками качества кода
 
@@ -44,34 +44,47 @@ TaskFlow — это REST API для управления личными колл
    cd taskflow
    ```
 
-2. Скопировать переменные окружения:
+2. Скопировать переменные окружения (значения по умолчанию рабочие для dev; `JWT_PASSPHRASE` можно оставить как есть либо заменить **до** первого `docker compose up -d`):
    ```bash
    cp .env.example .env
-   # При необходимости отредактировать .env (по умолчанию настроено для разработки)
    ```
 
-3. Запустить контейнеры:
+3. Запустить контейнеры и дождаться Meilisearch:
    ```bash
    docker compose up -d
+   for i in $(seq 1 60); do curl -fsS http://localhost:7700/health >/dev/null && break; sleep 1; done
    ```
 
-4. Сгенерировать JWT-ключи (один раз; с фразой из `JWT_PASSPHRASE`):
+4. Установить зависимости (обязательно; dev-зависимости нужны для `app:seed:demo`):
+   ```bash
+   docker compose exec app composer install
+   ```
+
+5. Сгенерировать JWT-ключи (один раз; с фразой из `JWT_PASSPHRASE`) и выдать права владельцу-php-fpm (приватный ключ 600):
    ```bash
    docker compose exec app php bin/console lexik:jwt:generate-keypair --skip-if-exists
+   docker compose exec app chown www-data:www-data config/jwt/private.pem config/jwt/public.pem
+   docker compose exec app chmod 600 config/jwt/private.pem
+   docker compose exec app chmod 644 config/jwt/public.pem
    ```
 
-5. Выполнить миграции базы данных:
+6. Выдать права на `var`, выполнить миграции и загрузить демо-данные (детали и учётки — в разделе «Демо-данные для фронтенда» ниже):
    ```bash
-   docker compose exec app php bin/console doctrine:migrations:migrate
+   docker compose exec app chown -R www-data:www-data var
+   docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction
+   docker compose exec app php bin/console app:seed:demo
    ```
 
-6. Приложение будет доступно по адресу: [http://localhost:8000](http://localhost:8000)
-   Документация API: [http://localhost:8000/api/doc](http://localhost:8000/api/doc)
+   > Без `app:seed:demo` база пуста, а фильтрованный поиск на fresh Meilisearch отвечает 500 `invalid_search_filter` — на первом запуске сид нужен (или `search:reindex` после ручного наполнения). В PowerShell те же команды работают, но ожидание Meilisearch/логин — с `curl.exe` (см. [docs/FRONTEND.md §1.3](docs/FRONTEND.md)).
 
-> **Примечание**: Если документация API не открывается, инициализируйте кэш:
+7. Приложение будет доступно по адресу: [http://localhost:8000](http://localhost:8000)
+   Документация API (dev): [http://localhost:8000/api/doc](http://localhost:8000/api/doc)
+   Руководство для фронтенд-команды: [docs/FRONTEND.md](docs/FRONTEND.md)
+
+> **Примечание**: Если документация API не открывается или появился 500 на cache/log, инициализируйте кэш и повторите chown:
 > ```bash
 > docker compose exec app mkdir -p var/cache/dev var/cache/prod var/log
-> docker compose exec app chown -R www-data:www-data var/cache var/log
+> docker compose exec app chown -R www-data:www-data var
 > ```
 
 ## Запуск тестов
@@ -236,14 +249,14 @@ docker compose exec app composer ci:symfony-lsp -- --source-only   # стати�
 
 ## Демо-данные для фронтенда
 
+Руководство по интеграции для React-команды — [docs/FRONTEND.md](docs/FRONTEND.md) (quickstart, Vite proxy, codegen, auth, пагинация, слоты, поиск, ошибки, troubleshooting).
+
 Для разработки фронтенда против локального стека — готовый набор: около 50
 пользователей, 200 коллекций (по 50 на тему), 1000 айтемов, 40 тегов, лайки и
 комментарии. Точный состав фиксирует золотой отпечаток `DemoStoryTest`
 (числа здесь — ориентир, контракт — отпечаток).
 
 ```bash
-docker compose up -d
-docker compose exec -T app php bin/console doctrine:migrations:migrate
 docker compose exec -T app php bin/console app:seed:demo
 ```
 
@@ -266,9 +279,11 @@ docker compose exec -T app php bin/console app:seed:demo
 (`GET /api/search/items`, `GET /api/search/collections`).
 
 Опция `--skip-search` пропускает пересборку индексов (движок не нужен), но тогда
-индекс хранит документы удалённых строк — перед использованием поиска прогоните
-`search:reindex --reset`. Детали устройства сида — `PRD/9.3-demo-story.md` и
-`PRD/9.4-seed-command.md`.
+индекс хранит документы удалённых строк — перед использованием поиска обязательно
+`docker compose exec -T app php bin/console search:reindex --reset` (обычный
+`search:reindex` ghost-документы не удаляет). Для старого volume Meilisearch до
+v1.55 — одноразовый `--upgrade-db` и затем reindex. Детали — [docs/FRONTEND.md](docs/FRONTEND.md),
+`PRD/9.3-demo-story.md`, `PRD/9.4-seed-command.md`.
 
 ## Smoke tests
 
@@ -291,39 +306,53 @@ cd tests/E2E && bru run smoke --env local
 
 ```
 src/
-├── Controller/          # Системные контроллеры (health check и др.)
-├── Domain/              # Доменный слой (сущности, value objects, репозитории, исключения)
-│   └── User/
-│       ├── Entity/      # Доменные сущности (User)
-│       ├── Repository/  # Интерфейсы репозиториев
-│       ├── ValueObject/ # Value objects (UserId, Email, PasswordHash, Role)
-│       └── Exception/   # Доменные исключения
-├── Application/         # Сервисы приложения (use cases), DTO
-│   └── User/
-│       ├── DTO/         # Data Transfer Objects
-│       └── Service/     # Сервисы приложения (Registration, Authentication)
-├── Infrastructure/      # Инфраструктурный слой
-│   ├── Api/
-│   │   └── Controller/  # REST API контроллеры (Login, Registration, Logout)
-│   ├── User/
-│   │   └── Repository/  # Реализация репозитория пользователя (Doctrine)
-│   ├── Doctrine/        # Doctrine типы и расширения
-│   ├── Security/        # Security провайдеры
-│   └── Common/          # Marker интерфейсы слоёв
-├── Kernel.php           # Ядро Symfony
+├── Controller/             # Системные контроллеры (health check)
+├── Domain/                 # Доменный слой (сущности, VO, интерфейсы репозиториев)
+│   ├── Common/             # UuidBinaryValue, OwnerId, SlotLimits, TextEncoding
+│   ├── User/               # User, UserId, Email, PasswordHash, Role
+│   ├── Collection/         # Collection, CollectionField, CollectionName, Theme, FieldType
+│   ├── Item/               # Item, ItemId, слоты
+│   ├── Tag/                # Tag, TagName
+│   ├── Like/               # Like, LikeId
+│   └── Comment/            # Comment, CommentId, CommentContent
+├── Application/            # Use cases, DTO, порты
+│   ├── Common/             # Validation (StrictEmail), Transaction/UnitOfWorkInterface, DTO
+│   ├── User/               # RegistrationService, AuthenticationService, PasswordHasherInterface, TokenIssuerInterface
+│   ├── Collection/         # CollectionService, DTO
+│   ├── Item/               # ItemService, ItemSlotMapper, DTO
+│   ├── Tag/                # TagService, DTO
+│   ├── Like/               # LikeService, DTO
+│   ├── Comment/            # CommentService, DTO
+│   └── Search/             # SearchService, Indexer/Reader ports, ItemReindexer
+├── Infrastructure/         # Реализации и адаптеры
+│   ├── Api/Controller/     # REST-контроллеры (Auth, Collection, Item, Tag, Like, Comment, Search, Admin/*)
+│   ├── Api/EventSubscriber/ # ApiExceptionSubscriber, JwtAuthenticationFailureSubscriber
+│   ├── Common/Transaction/ # DoctrineUnitOfWork
+│   ├── Security/           # UserProvider, OwnerAccess, BcryptPasswordHasher, LexikTokenIssuer, AuthThrottle, Voter
+│   ├── User/Repository/    # DoctrineUserRepository
+│   ├── Collection/Repository/, Item/Repository/, Tag/Repository/, Like/Repository/, Comment/Repository/
+│   ├── Search/             # MeilisearchSearchAdapter, WriteCircuitBreaker, IndexSettings
+│   ├── Doctrine/           # Enum-типы Doctrine, ClockInjectListener
+│   └── Command/            # search:reindex и др.
+├── Kernel.php
 └── ...
 
-tests/                   # Юнит-тесты
-# var/                   # Runtime данные (логи, кэш, etc.)
-var/log/
-var/cache/
-var/data/
+tests/
+├── Domain/, Application/   # unit-тесты (входят в Infection)
+├── Infrastructure/         # functional/WebTestCase, kernel, API, конфиг-гарды
+├── Story/, Factory/        # Foundry-фабрики и DemoStory/SeedDemoCommand (autoload-dev)
+└── E2E/                    # Bruno journeys и smoke
+
+docs/FRONTEND.md            # гайд интеграции для фронтенд-команды
+public/api/openapi.json     # каноническая OpenAPI-спецификация
 ```
 
 ## Документация API
 
-API документировано с использованием OpenAPI 3.0. После запуска приложения документация доступна по адресу:
-[http://localhost:8000/api/doc](http://localhost:8000/api/doc)
+API документировано OpenAPI 3.0; каноническая спецификация — `public/api/openapi.json`.
+В dev-окружении UI доступен по адресу [http://localhost:8000/api/doc](http://localhost:8000/api/doc).
+Руководство для фронтенд-команды (quickstart, Vite proxy, auth, codegen, слоты, поиск, ошибки) —
+[docs/FRONTEND.md](docs/FRONTEND.md).
 
 ## CI/CD
 

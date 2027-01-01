@@ -78,10 +78,12 @@ services:
     #   docker compose run --rm --entrypoint "" meilisearch meilisearch --upgrade-db
     # The migration is one-way; `php bin/console search:reindex` rebuilds the
     # documents afterwards. A fresh volume (CI) needs none of this.
+    # MEILISEARCH_KEY must be set only in .env: shell env wins interpolation
+    # here while app gets its key from env_file, so a shell override splits them.
     image: getmeili/meilisearch:v1.55
     container_name: taskflow_meilisearch
     environment:
-      - MEILI_MASTER_KEY=masterKey123
+      - MEILI_MASTER_KEY=${MEILISEARCH_KEY:-masterKey123}
       - MEILI_NO_ANALYTICS=true
     ports:
       - "7700:7700"

@@ -94,6 +94,26 @@ final class MeilisearchCiConfigTest extends TestCase
         );
     }
 
+    public function testDevMasterKeyIsSingleSourcedAcrossEnvExampleAndCompose(): void
+    {
+        $example = (string) \file_get_contents($this->projectRoot.'/.env.example');
+        self::assertMatchesRegularExpression(
+            '/^MEILISEARCH_KEY=masterKey123$/m',
+            $example,
+            '.env.example must provide the dev master key matching compose, so a fresh clone works after cp.',
+        );
+
+        /** @var array{services: array<string, array<string, mixed>>} $compose */
+        $compose = Yaml::parseFile($this->projectRoot.'/docker-compose.yml');
+        $environment = $compose['services']['meilisearch']['environment'] ?? [];
+        self::assertIsArray($environment);
+        self::assertContains(
+            'MEILI_MASTER_KEY=${MEILISEARCH_KEY:-masterKey123}',
+            $environment,
+            'Compose must interpolate the same key variable as .env.example (default preserved for existing clones).',
+        );
+    }
+
     public function testCiHealthCheckAddressesIpv4Literally(): void
     {
         /** @var array{jobs: array<string, array{services?: array<string, array{options?: string}}}>} $ci */
