@@ -541,6 +541,7 @@ CI — имя сервиса на раннере не резолвится. `tes
 `app:seed:demo` (`tests/Story/SeedDemoCommand.php`) — живёт в `App\Tests\`, а не в `src/`.
 Причина — autoload-dev: неймспейс `App\Tests\` отсутствует в прод-установке, поэтому
 команда в `src/` заставила бы прод-контейнер резолвить класс, которого там нет.
+Руководство для фронтенд-команды (quickstart, Vite proxy, auth, codegen, слоты, поиск, ошибки) — `docs/FRONTEND.md`.
 
 Регистрация — ресурсом `App\Tests\Story\` в `config/packages/fixtures.yaml`, ограниченным
 `when@dev`/`when@test` (безусловная регистрация уронила бы прод-контейнер). `autowire` даёт
@@ -575,7 +576,7 @@ Story зависимости конструктора, `autoconfigure` — те�
 | 7 | Админ | ✅ завершён — 7.1–7.7 (список/создание/блок/удаление/роль пользователей, айтемы чужого владельца, аудит-список лайков/комментариев, юнит-тесты); `/api/admin/*` — `IsGranted ROLE_ADMIN` |
 | 8 | Тестирование | ✅ завершён — 8.1–8.8 (E2E Bruno + job `e2e`, smoke-сабсет, послойный гейт покрытия, Infection, guard полноты OpenAPI, guard'ы безопасности + единый источник ограничений, TCP-healthcheck БД, закрытие этапа; smoke 12/12 journeys + 5/5 smoke) |
 | 9 | Демо-данные | ✅ завершён — 9.1–9.5 (Foundry-стек в `require-dev`, фабрики шести сущностей, `DemoStory` 50/200/1000/40/1500/800 с золотым отпечатком БД, команда `app:seed:demo` со сбросом индексов и сверкой счётчиков, доки + CI-smoke login → коллекций ≥1 → айтемов ≥1) |
-| 10 | Подготовка к проду | ✅ завершён — 33/33 (10.1–10.32: аудит-исправления, гонки/уникальность, PATCH/валидация, bulk тегов и переименования, порты password/JWT, last-admin, миграционный baseline, security-бюмпы и Dependabot, пилот Greptile, OpenAPI contract alignment; `fwd-38` остаётся `triggered` до PHP 8.4; периодический review этапа — `AssumptionLog.md`) |
+| 10 | Подготовка к проду | ✅ завершён — 34/34 (10.1–10.33: аудит-исправления, гонки/уникальность, PATCH/валидация, bulk тегов и переименования, порты password/JWT, last-admin, миграционный baseline, security-бюмпы и Dependabot, пилот Greptile, OpenAPI contract alignment, frontend handoff pack + stranger-test PASS; `fwd-38` остаётся `triggered` до PHP 8.4; периодический review этапа — `AssumptionLog.md`) |
 
 ---
 
