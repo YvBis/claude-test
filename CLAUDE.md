@@ -95,9 +95,11 @@ Roadmap (или явное решение пользователя «чинит�
 
 После `ci:all` и self-review, **до** commit/push, каждое изменение ревьюят **три агента параллельно** на трёх разных моделях:
 
-- `php-senior-reviewer` — старший Symfony/PHP-разработчик
+- `php-senior-reviewer` — старший Symfony/PHP-разработчик; ось **Standards** (соответствие стандартам из `CLAUDE.md`/`ARCHITECTURE.md` + smell baseline Fowler, находки с `path:line`, judgement calls помечать)
 - `architect-reviewer` — архитектор
-- `tech-lead-reviewer` — техлид (скоуп, риски, готовность к merge)
+- `tech-lead-reviewer` — техлид: ось **Spec** (сверка диффа с `/PRD` и `Roadmap.md`: missing/partial requirements, scope creep, цитировать строку спеки) + скоуп, риски, готовность к merge
+
+**Оси ревью заимствованы из `mattpocock/skills` `code-review` (скил не установлен).**
 
 Правила:
 
@@ -282,6 +284,7 @@ Co-authored-by: opencode <opencode@users.noreply.github.com>
 - Вопрос «Мерджить PR #N?» — подтверждение факта, НЕ команда к действию. Мержить можно только после явной команды «мержи»
 - **Перед мержем PR обязан быть засквошен в один коммит** (правило сквоша). Агент сквошит по команде «засквошь»; перед финальным докладом «PR готов» ветка должна содержать один коммит. Сквош: `git reset --soft <base>` → один коммит → `push --force-with-lease` → дождаться CI на сквоше
 - После merge агент вправе удалить ветку (local + remote) и синхронизировать main (pull)
+- PR body обязан содержать **Evidence** (минимальная сводка + до/после: команды/вывод/цифры) и **Merge Danger** (one-way/two-way door + blast radius) — формат заимствован из `mattpocock/skills` `pr`, скил не установлен.
 
 #### Чек-лист перед докладом «PR готов»
 
@@ -289,6 +292,7 @@ Co-authored-by: opencode <opencode@users.noreply.github.com>
 
 - [ ] Ветка засквошена в **один коммит** (`git rev-list --count main..HEAD` == 1)
 - [ ] Ветка `task/<id>-*` ссылается на существующую строку Roadmap, либо это не-`task` ветка по явной инструкции пользователя (указать, где дана)
+- [ ] PR body содержит Evidence (до/после) и Merge Danger (one-way/two-way door + blast radius)
 - [ ] Все треды ревью получили явный ответ (даже отклонённые)
 - [ ] CI зелёный на финальном head
 - [ ] `AssumptionLog.md` записан (задача не завершена без записи)
@@ -330,6 +334,8 @@ Co-authored-by: opencode <opencode@users.noreply.github.com>
 | `Roadmap.md` | Workplan — очередь задач |
 | `ARCHITECTURE.md` | Архитектурная сводка |
 | `AssumptionLog.md` | Журнал допущений |
+| `GLOSSARY.md` | Канонический краткий доменный словарь агентов |
+| `/ADR/*.md` | Постоянные архитектурные решения (нумерация `000N-slug.md`) |
 | `composer.json` | Зависимости, команды, autoload |
 | `phpunit.xml.dist` | Конфигурация тестов |
 | `phpstan.neon` | Конфигурация статического анализа |
